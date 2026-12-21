@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Liên Quân Mini 5v5 - Nguyễn Duy Hoàng | IT26M</title>
+    <style>
+        :root {
+            --gold: #f5c451;
+            --gold-bright: #fde68a;
+            --gold-dim: #9e7622;
+            --panel: rgba(9, 15, 24, 0.88);
+            --border: rgba(245, 196, 81, 0.42);
+            --blue: #38bdf8;
+            --red: #f87171;
+            --purple: #c084fc;
+        }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #070d12;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #f8fafc;
+        }
+        #gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+        /* Hero Select Screen */
+        #selectScreen {
+            position: fixed; inset: 0; z-index: 40;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 22%, #1e3142 0%, #0b141e 58%, #05090e 100%);
+            padding: 18px;
+        }
+        .title-glow {
+            font-size: clamp(22px, 3.6vw, 40px); font-weight: 900; letter-spacing: 2.2px;
+            background: linear-gradient(180deg, #fff8d6 0%, #f5c451 52%, #b4741a 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            text-shadow: 0 8px 28px rgba(245,196,81,0.3);
+            margin: 0 0 4px 0; text-align: center;
+        }
+        .subtitle { color: #94a3b8; font-size: 12px; margin-bottom: 10px; text-align: center; letter-spacing: 0.9px; }
+
+        /* Student & Course Credit Banner (Lobby) */
+        .credit-banner {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px;
+            background: linear-gradient(90deg, rgba(15,23,42,0.82), rgba(30,41,59,0.9), rgba(15,23,42,0.82));
+            border: 1px solid rgba(245, 196, 81, 0.55);
+            border-radius: 999px; padding: 7px 20px; margin-bottom: 16px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.45), inset 0 1px 0 rgba(254,240,138,0.22);
+            font-size: 12px; color: #f1f5f9;
+        }
+        .credit-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+        .credit-item strong { color: #fde68a; font-weight: 800; }
+        .credit-sep { color: rgba(245,196,81,0.45); font-weight: 700; }
+
+        /* In-Game Subtle Credit Strip */
+        #hudCreditPill {
+            position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+            background: rgba(9, 15, 24, 0.72); border: 1px solid rgba(245, 196, 81, 0.28);
+            border-radius: 999px; padding: 3px 14px; font-size: 10px; color: #cbd5e1;
+            backdrop-filter: blur(6px); white-space: nowrap; pointer-events: none;
+            letter-spacing: 0.3px;
+        }
+        #hudCreditPill strong { color: #fde68a; }
+
+        /* Project Info Modal */
+        #infoModal {
+            position: fixed; inset: 0; z-index: 60;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(5, 9, 15, 0.78); backdrop-filter: blur(6px);
+            padding: 16px;
+        }
+        .info-card {
+            width: min(440px, 94vw);
+            background: linear-gradient(180deg, rgba(18, 29, 44, 0.98), rgba(9, 15, 24, 0.98));
+            border: 1.5px solid var(--gold); border-radius: 18px; padding: 20px 22px;
+            box-shadow: 0 18px 46px rgba(0,0,0,0.7), 0 0 28px rgba(245,196,81,0.2);
+            color: #e2e8f0;
+        }
+        .info-card h2 {
+            margin: 0 0 12px 0; font-size: 18px; font-weight: 900; color: #fde68a;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid rgba(245,196,81,0.28); padding-bottom: 8px;
+        }
+        .info-row {
+            display: flex; justify-content: space-between; padding: 6px 0;
+            font-size: 13px; border-bottom: 1px dashed rgba(148,163,184,0.18);
+        }
+        .info-row span:first-child { color: #94a3b8; }
+        .info-row span:last-child { color: #fef3c7; font-weight: 800; }
+        .info-controls {
+            margin-top: 12px; font-size: 11px; line-height: 1.55; color: #cbd5e1;
+            background: rgba(15,23,42,0.75); border-radius: 10px; padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .close-btn {
+            background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.45);
+            color: #fca5a5; border-radius: 8px; width: 28px; height: 28px;
+            cursor: pointer; font-weight: 900; font-size: 14px;
+        }
+        .close-btn:hover { background: rgba(248,113,113,0.3); color: #fff; }
+
+        /* End Screen Credit Box */
+        .end-credit-box {
+            background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(245,196,81,0.45);
+            border-radius: 14px; padding: 12px 24px; min-width: 290px;
+            font-size: 13px; color: #e2e8f0; line-height: 1.75;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+        }
+        .end-credit-box strong { color: #fde68a; }
+
+        /* Banner */
+        #banner {
+            position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+            z-index: 30; pointer-events: none; opacity: 0; transition: opacity 0.25s ease;
+            background: linear-gradient(90deg, transparent, rgba(12,19,30,0.94) 18%, rgba(12,19,30,0.94) 82%, transparent);
+            border-top: 1px solid rgba(245,196,81,0.6); border-bottom: 1px solid rgba(245,196,81,0.6);
+            padding: 9px 48px; font-weight: 900; font-size: 18px; letter-spacing: 1.2px; color: #fde68a;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.9); white-space: nowrap;
+        }
+        #banner.show { opacity: 1; }
+
+        /* Minimap */
+        #minimapWrap {
+            position: absolute; top: 12px; left: 12px; pointer-events: auto;
+            width: 168px; height: 114px; border-radius: 10px; overflow: hidden;
+            background: rgba(10, 18, 28, 0.94); border: 2px solid var(--border);
+            box-shadow: 0 8px 22px rgba(0,0,0,0.52);
+        }
+        #minimapCanvas { width: 100%; height: 100%; display: block; }
+
+        /* Bottom Skill Bar */
+        .hud-bottom {
+            position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+            display: flex; align-items: flex-end; gap: 10px; pointer-events: auto;
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: 16px; padding: 10px 16px; backdrop-filter: blur(8px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.58);
+        }
+        .vitals { width: 152px; margin-right: 4px; }
+        .vital-row { font-size: 11px; font-weight: 800; color: #fde68a; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .bar-bg { width: 100%; height: 10px; background: rgba(0,0,0,0.58); border-radius: 99px; overflow: hidden; margin-bottom: 4px; border: 1px solid rgba(255,255,255,0.12); }
+        .bar-hp { height: 100%; width: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); transition: width 0.08s linear; }
+        .bar-mp { height: 100%; width: 100%; background: linear-gradient(90deg, #2563eb, #38bdf8); transition: width 0.08s linear; }
+        .bar-xp { height: 5px; width: 0%; background: linear-gradient(90deg, #d97706, #fde047); }
+
+        .skill-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+        .skill-btn {
+            position: relative; width: 54px; height: 54px; border-radius: 50%;
+            border: 2px solid var(--gold-dim);
+            background: radial-gradient(circle at 35% 30%, #263b52, #0d1520);
+            color: #fef3c7; font-weight: 900; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.48); padding: 0;
+            transition: transform 0.1s ease, border-color 0.12s ease;
+        }
+        .skill-btn:hover { border-color: var(--gold-bright); transform: translateY(-2px); }
+        .skill-btn:active { transform: scale(0.94); }
+        .skill-btn.small { width: 44px; height: 44px; }
+        .skill-btn svg, .item-btn svg, .stat-pill svg, .hero-role svg, .sound-btn svg, .vital-row svg {
+            pointer-events: none; display: block; flex-shrink: 0;
+        }
+        .skill-key {
+            font-size: 9px; color: #fde68a; font-weight: 800; position: absolute; bottom: 2px;
+            background: rgba(10,16,24,0.9); padding: 0 4px; border-radius: 4px; line-height: 1.25;
+            pointer-events: none;
+        }
+        .cd-sweep { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+        .cd-text {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 16px; font-weight: 900; color: #fff; text-shadow: 0 1px 5px #000;
+            pointer-events: none;
+        }
+        .skill-tooltip {
+            position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
+            width: 210px; background: rgba(9, 14, 22, 0.96);
+            border: 1px solid var(--border); border-radius: 10px;
+            padding: 8px 10px; font-size: 11px; color: #e2e8f0;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.65); pointer-events: none;
+            opacity: 0; transition: opacity 0.14s ease; z-index: 35; line-height: 1.38;
+        }
+        .skill-wrap:hover .skill-tooltip { opacity: 1; }
+        .tt-title { font-weight: 800; color: #fde68a; margin-bottom: 3px; font-size: 12px; }
+        .tt-meta { font-size: 10px; color: #38bdf8; margin-top: 3px; font-weight: 700; }
+
+        /* Quick Shop */
+        #shopPanel {
+            position: absolute; bottom: 12px; right: 12px; pointer-events: auto;
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: 14px; padding: 8px; width: 222px;
+            backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0,0,0,0.52);
+        }
+        .shop-title { font-size: 11px; font-weight: 800; color: var(--gold); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+        .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+        .item-btn {
+            background: rgba(20, 30, 44, 0.92); border: 1px solid rgba(148,163,184,0.28);
+            border-radius: 8px; padding: 5px 2px; cursor: pointer; text-align: center;
+            color: #e2e8f0; font-size: 9px; font-weight: 700; line-height: 1.2;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            transition: border-color 0.12s ease, transform 0.1s ease;
+        }
+        .item-btn:hover { transform: translateY(-1px); }
+        .item-btn.can-buy { border-color: var(--gold); background: rgba(66, 48, 12, 0.68); }
+        .item-btn.owned { border-color: #22c55e; background: rgba(20, 83, 45, 0.5); opacity: 0.85; cursor: default; }
+        .item-cost { color: #fde047; font-size: 9px; }
+
+        /* End Screen */
+        #endScreen {
+            position: fixed; inset: 0; z-index: 50;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(5, 9, 15, 0.88); backdrop-filter: blur(7px); gap: 16px;
+        }
+        #endTitle { font-size: 48px; font-weight: 900; letter-spacing: 3px; text-shadow: 0 4px 22px rgba(0,0,0,0.85); }
+        #endStats { font-size: 16px; color: #e2e8f0; text-align: center; }
+
+        .hidden { display: none !important; }
+
+        /* Hero Select Grid & Cards */
+        .hero-grid {
+            display: grid; grid-template-columns: repeat(4, minmax(150px, 196px));
+            gap: 14px; margin-bottom: 18px; max-width: 96vw;
+        }
+        .hero-card {
+            background: linear-gradient(180deg, rgba(22, 36, 52, 0.92), rgba(10, 17, 26, 0.94));
+            border: 1.5px solid rgba(148, 163, 184, 0.28);
+            border-radius: 14px; padding: 12px 10px; text-align: center; cursor: pointer;
+            transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+            box-shadow: 0 8px 22px rgba(0,0,0,0.42);
+        }
+        .hero-card:hover { transform: translateY(-4px); border-color: rgba(245, 196, 81, 0.65); }
+        .hero-card.selected {
+            border-color: var(--gold);
+            box-shadow: 0 0 22px rgba(245, 196, 81, 0.36), inset 0 0 18px rgba(245, 196, 81, 0.12);
+        }
+        .preview-box {
+            width: 118px; height: 118px; margin: 0 auto 8px auto; border-radius: 12px;
+            background: radial-gradient(circle at 50% 62%, rgba(56,189,248,0.16), rgba(9,15,24,0.85));
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .hero-name { font-size: 16px; font-weight: 900; color: #fef3c7; margin-bottom: 2px; }
+        .hero-role {
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            font-size: 11px; font-weight: 800; color: #fde68a; margin-bottom: 5px;
+        }
+        .hero-desc { font-size: 11px; color: #94a3b8; line-height: 1.35; }
+
+        .btn-start {
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #b45309 100%);
+            border: 2px solid #fef3c7; border-radius: 999px;
+            color: #1c1917; font-weight: 900; font-size: 16px; letter-spacing: 1.6px;
+            padding: 12px 44px; cursor: pointer;
+            box-shadow: 0 8px 26px rgba(245, 158, 11, 0.42);
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+        .btn-start:hover { transform: translateY(-2px); filter: brightness(1.06); }
+        .btn-start:active { transform: scale(0.96); }
+
+        .controls-hint {
+            margin-top: 14px; font-size: 11px; color: #cbd5e1; text-align: center;
+            background: rgba(9, 15, 24, 0.72); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 999px; padding: 6px 18px; max-width: 94vw; line-height: 1.5;
+        }
+
+        /* HUD Container & Top Scoreboard */
+        #hud { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+        .hud-top {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+            display: flex; align-items: center; gap: 8px; pointer-events: auto;
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: 999px; padding: 5px 14px; backdrop-filter: blur(8px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.48); white-space: nowrap;
+        }
+        .score-blue { color: var(--blue); font-weight: 900; font-size: 18px; min-width: 22px; text-align: center; }
+        .score-red { color: var(--red); font-weight: 900; font-size: 18px; min-width: 22px; text-align: center; }
+        .match-clock {
+            font-size: 13px; font-weight: 800; color: #fef3c7;
+            background: rgba(255,255,255,0.07); padding: 2px 10px; border-radius: 999px;
+        }
+        .stat-pill {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 12px; font-weight: 800; color: #e2e8f0;
+            background: rgba(255,255,255,0.06); padding: 3px 9px; border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .sound-btn {
+            width: 30px; height: 30px; border-radius: 50%;
+            background: rgba(30,41,59,0.9); border: 1px solid var(--border);
+            color: #fde68a; display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; padding: 0; transition: transform 0.1s ease, border-color 0.12s ease;
+        }
+        .sound-btn:hover { transform: scale(1.06); border-color: var(--gold-bright); }
+
+        @media (max-width: 780px) {
+            #shopPanel { display: none; }
+            .vitals { width: 118px; }
+            .hero-grid { grid-template-columns: repeat(2, minmax(136px, 1fr)); gap: 10px; }
+            .preview-box { width: 96px; height: 96px; }
+        }
+    </style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- Hero Select Screen -->
+<div id="selectScreen">
+    <h1 class="title-glow">LIÊN QUÂN MINI 5V5 — REMASTERED</h1>
+    <div class="subtitle">BÌNH NGUYÊN VÔ TẬN &bull; ĐỒ ÁN MÔN HỌC</div>
+    <div class="credit-banner">
+        <span class="credit-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Sinh viên: <strong>Nguyễn Duy Hoàng</strong>
+        </span>
+        <span class="credit-sep">|</span>
+        <span class="credit-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            Lớp: <strong>IT26M</strong>
+        </span>
+        <span class="credit-sep">|</span>
+        <span class="credit-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Môn: <strong>Lập trình web</strong>
+        </span>
+        <span class="credit-sep">|</span>
+        <span class="credit-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            GV: <strong>Phạm Quốc Tuấn</strong>
+        </span>
+    </div>
+    <div class="hero-grid" id="heroGrid"></div>
+    <button class="btn-start" id="startBtn">VÀO TRẬN</button>
+    <div class="controls-hint">
+        <b>WASD / Chuột phải:</b> Di chuyển &nbsp;|&nbsp; <b>Space / Chuột trái:</b> Đánh thường &nbsp;|&nbsp;
+        <b>Q / 2 (W) / E:</b> Chiêu thức &nbsp;|&nbsp; <b>F:</b> Tốc biến &nbsp;|&nbsp; <b>B:</b> Biến về &nbsp;|&nbsp; <b>1–6:</b> Mua nhanh
+    </div>
+</div>
+
+<!-- In-Game HUD -->
+<div id="hud" class="hidden">
+    <div id="minimapWrap">
+        <canvas id="minimapCanvas" width="168" height="114"></canvas>
+    </div>
+
+    <div class="hud-top">
+        <div class="score-blue" id="scoreBlue">0</div>
+        <div class="match-clock" id="matchClock">00:00</div>
+        <div class="score-red" id="scoreRed">0</div>
+        <div class="stat-pill" title="KDA">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>
+            <span id="kdaText">0/0/0</span>
+        </div>
+        <div class="stat-pill" title="Vàng">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#f5c451" stroke="#fef3c7" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h5M9.5 14.5h5" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span id="goldText">0</span>
+        </div>
+        <div class="stat-pill" id="caesarPill" title="Tà Thần Caesar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6 6 1-4.5 4 1.5 6-6-3.5L6 19l1.5-6L3 9l6-1 3-6z"/></svg>
+            <span id="caesarTimer">45s</span>
+        </div>
+        <button class="sound-btn" id="soundBtn" title="Bật/Tắt âm thanh">
+            <svg id="soundIconOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg id="soundIconOff" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button class="sound-btn" id="infoBtn" title="Thông tin đồ án">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+    </div>
+
+    <div id="hudCreditPill">
+        <strong>Nguyễn Duy Hoàng</strong> &bull; Lớp <strong>IT26M</strong> &bull; Môn <strong>Lập trình web</strong> &bull; GV: <strong>Phạm Quốc Tuấn</strong>
+    </div>
+
+    <div id="banner"></div>
+
+    <div class="hud-bottom">
+        <div class="vitals">
+            <div class="vital-row">
+                <span id="heroNameHud">Arthur</span>
+                <span style="display:inline-flex;align-items:center;gap:3px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="#f5c451" stroke="#fef3c7" stroke-width="1.5"><polygon points="12 2 19 8 19 16 12 22 5 16 5 8"/></svg>
+                    Lv.<span id="lvlText">1</span>
+                </span>
+            </div>
+            <div class="bar-bg"><div class="bar-hp" id="hpBar"></div></div>
+            <div class="bar-bg"><div class="bar-mp" id="mpBar"></div></div>
+            <div class="bar-bg" style="height:5px;margin:0;"><div class="bar-xp" id="xpBar"></div></div>
+        </div>
+
+        <div class="skill-wrap" data-slot="Q">
+            <div class="skill-tooltip" id="ttQ"></div>
+            <button class="skill-btn" id="btnQ" title="Chiêu Q">
+                <span id="icoQ" style="pointer-events:none;display:flex;align-items:center;justify-content:center;"></span>
+                <span class="skill-key">Q</span>
+                <div class="cd-sweep" id="cdQ"></div>
+                <div class="cd-text" id="cdtQ"></div>
+            </button>
+        </div>
+        <div class="skill-wrap" data-slot="W">
+            <div class="skill-tooltip" id="ttW"></div>
+            <button class="skill-btn" id="btnW" title="Chiêu W (Phím 2)">
+                <span id="icoW" style="pointer-events:none;display:flex;align-items:center;justify-content:center;"></span>
+                <span class="skill-key">W / 2</span>
+                <div class="cd-sweep" id="cdW"></div>
+                <div class="cd-text" id="cdtW"></div>
+            </button>
+        </div>
+        <div class="skill-wrap" data-slot="E">
+            <div class="skill-tooltip" id="ttE"></div>
+            <button class="skill-btn" id="btnE" title="Chiêu cuối E">
+                <span id="icoE" style="pointer-events:none;display:flex;align-items:center;justify-content:center;"></span>
+                <span class="skill-key">E</span>
+                <div class="cd-sweep" id="cdE"></div>
+                <div class="cd-text" id="cdtE"></div>
+            </button>
+        </div>
+        <div class="skill-wrap" data-slot="F">
+            <div class="skill-tooltip">
+                <div class="tt-title">Tốc Biến</div>
+                <div>Dịch chuyển tức thời theo hướng con trỏ chuột.</div>
+                <div class="tt-meta">Hồi chiêu: 24s &bull; Tầm: 185</div>
+            </div>
+            <button class="skill-btn small" id="btnF" title="Tốc biến (F)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="rgba(253,224,71,0.3)"/></svg>
+                <span class="skill-key">F</span>
+                <div class="cd-sweep" id="cdF"></div>
+                <div class="cd-text" id="cdtF"></div>
+            </button>
+        </div>
+        <div class="skill-wrap" data-slot="B">
+            <div class="skill-tooltip">
+                <div class="tt-title">Biến Về</div>
+                <div>Vận sức 3s để quay về tế đàn hồi máu và năng lượng.</div>
+                <div class="tt-meta">Phím B</div>
+            </div>
+            <button class="skill-btn small" id="btnB" title="Biến về (B)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="3" fill="#bae6fd"/></svg>
+                <span class="skill-key">B</span>
+                <div class="cd-sweep" id="cdB"></div>
+                <div class="cd-text" id="cdtB"></div>
+            </button>
+        </div>
+    </div>
+
+    <div id="shopPanel">
+        <div class="shop-title">
+            <span>CỬA HÀNG (1–6)</span>
+            <span id="shopGold" style="color:#fde047;">0g</span>
+        </div>
+        <div class="shop-grid" id="shopGrid"></div>
+    </div>
+</div>
+
+<!-- Project Info Modal -->
+<div id="infoModal" class="hidden">
+    <div class="info-card">
+        <h2>
+            <span>THÔNG TIN ĐỒ ÁN</span>
+            <button class="close-btn" id="closeInfoBtn" title="Đóng">&times;</button>
+        </h2>
+        <div class="info-row"><span>Sinh viên thực hiện</span><span>Nguyễn Duy Hoàng</span></div>
+        <div class="info-row"><span>Lớp</span><span>IT26M</span></div>
+        <div class="info-row"><span>Môn học</span><span>Lập trình web</span></div>
+        <div class="info-row"><span>Giáo viên hướng dẫn</span><span>Phạm Quốc Tuấn</span></div>
+        <div class="info-controls">
+            <strong style="color:#fde68a;">Điều khiển nhanh:</strong><br>
+            &bull; <b>WASD / Phím mũi tên / Chuột phải:</b> Di chuyển<br>
+            &bull; <b>Space / Chuột trái:</b> Đánh thường<br>
+            &bull; <b>Q / W (phím 2) / E:</b> Thi triển kỹ năng tướng<br>
+            &bull; <b>F:</b> Tốc biến &nbsp;|&nbsp; <b>B:</b> Biến về tế đàn<br>
+            &bull; <b>Phím 1 – 6:</b> Mua nhanh trang bị trong cửa hàng
+        </div>
+    </div>
+</div>
+
+<!-- End Screen -->
+<div id="endScreen" class="hidden">
+    <div id="endTitle">CHIẾN THẮNG!</div>
+    <div id="endStats"></div>
+    <div class="end-credit-box">
+        <div>Tác giả: <strong>Nguyễn Duy Hoàng</strong></div>
+        <div>Lớp: <strong>IT26M</strong></div>
+        <div>Môn học: <strong>Lập trình web</strong></div>
+        <div>Giáo viên hướng dẫn: <strong>Phạm Quốc Tuấn</strong></div>
+    </div>
+    <button class="btn-start" id="restartBtn">CHƠI LẠI</button>
+</div>
+
+<script>
+(() => {
+    'use strict';
+
+    // ==================== SAFETY HELPERS ====================
+    const safeR = (r) => Math.max(0.01, Number.isFinite(r) ? r : 0.01);
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const dist = (a, b) => Math.hypot((a?.x || 0) - (b?.x || 0), (a?.y || 0) - (b?.y || 0));
+    const angleTo = (a, b) => Math.atan2((b?.y || 0) - (a?.y || 0), (b?.x || 0) - (a?.x || 0));
+
+    // ==================== WEB AUDIO (SAFE TRY/CATCH) ====================
+    let audioCtx = null;
+    let soundMuted = false;
+    function unlockAudio() {
+        try {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        } catch (e) {}
+    }
+    function playSound(freq = 320, type = 'triangle', dur = 0.12, vol = 0.05) {
+        try {
+            if (soundMuted || !audioCtx || audioCtx.state !== 'running') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq * 0.62), audioCtx.currentTime + dur);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur + 0.02);
+        } catch (e) {}
+    }
+
+    // ==================== CONSTANTS & DATA ====================
+    const MAP_W = 2200;
+    const MAP_H = 1460;
+
+    const HERO_CONFIGS = {
+        warrior: {
+            id: 'warrior', name: 'Arthur', role: 'Đấu sĩ',
+            desc: 'Giáp hoàng kim, áo choàng đỏ, Excalibur chém kiếm khí.',
+            maxHp: 1140, maxMp: 300, atk: 76, armor: 26, range: 82, speed: 218,
+            cd: { Q: 4.5, W: 7.5, E: 15 },
+            skillRange: { Q: 150, W: 118, E: 210 },
+            skills: {
+                Q: { name: 'Gươm Chính Nghĩa', desc: 'Tăng tốc kèm ấn kiếm vàng, lướt chém sóng kiếm khí hình cung.' },
+                W: { name: 'Thần Vệ Hộ Thân', desc: 'Triệu hồi 3 thanh Excalibur xoay quanh thân gây sát thương liên tục.' },
+                E: { name: 'Công Lý Phán Quyết', desc: 'Nhảy cao lên không trung rồi bổ kiếm tạo cột sáng vàng & choáng diện rộng.' }
+            }
+        },
+        marksman: {
+            id: 'marksman', name: 'Valhein', role: 'Xạ thủ',
+            desc: 'Áo khoác thợ săn, mũ lông vũ, nỏ bạc bắn nhanh.',
+            maxHp: 780, maxMp: 280, atk: 84, armor: 12, range: 265, speed: 224,
+            cd: { Q: 4.0, W: 7.8, E: 16 },
+            skillRange: { Q: 320, W: 310, E: 330 },
+            skills: {
+                Q: { name: 'Chuyến Săn Mạo Hiểm', desc: 'Bắn 3 phi tiêu bạc có cánh theo hình quạt để lại vệt sáng xanh.' },
+                W: { name: 'Lời Nguyền Tử Vong', desc: 'Phóng phi tiêu hoàng kim bọc cổ ngữ làm choáng mục tiêu trúng đòn.' },
+                E: { name: 'Bão Đạn', desc: 'Xả 7 viên đạn ánh sáng liên hoàn theo hình nón trước mặt.' }
+            }
+        },
+        mage: {
+            id: 'mage', name: 'Krixie', role: 'Pháp sư',
+            desc: 'Cánh tiên bướm xanh ngọc, váy lụa, gậy tinh linh.',
+            maxHp: 800, maxMp: 440, atk: 70, armor: 11, range: 275, speed: 220,
+            cd: { Q: 3.8, W: 6.8, E: 15 },
+            skillRange: { Q: 360, W: 280, E: 250 },
+            skills: {
+                Q: { name: 'Bướm Ảo', desc: 'Thả bướm pha lê tỏa bụi tiên bay xuyên địch rồi uốn cong quay về.' },
+                W: { name: 'Bão Lá', desc: 'Tạo vòng cổ ngữ bùng nổ lốc lá hất tung kẻ địch lên không trung.' },
+                E: { name: 'Mưa Sao Băng', desc: 'Mở vòng sao 6 cánh dưới chân, triệu hồi mưa thiên thạch pha lê.' }
+            }
+        },
+        assassin: {
+            id: 'assassin', name: 'Nakroth', role: 'Sát thủ',
+            desc: 'Áo choàng tím đen, khăn bịt mặt, song đao lướt bóng.',
+            maxHp: 830, maxMp: 300, atk: 90, armor: 15, range: 88, speed: 244,
+            cd: { Q: 3.2, W: 6.0, E: 13.5 },
+            skillRange: { Q: 210, W: 190, E: 165 },
+            skills: {
+                Q: { name: 'Bồi Thẩm Đoàn', desc: 'Lướt nhanh để lại 5 dư ảnh, vệt sét tím-xanh và hất tung kẻ địch.' },
+                W: { name: 'Nguồn Cơn Rắc Rối', desc: 'Lướt chém chéo tung nhát chữ X khổng lồ gây sát thương chí mạng.' },
+                E: { name: 'Gươm Hành Quyết', desc: 'Loạn trảm song đao 5 nhịp liên tiếp, kết liễu bằng chữ thập không gian.' }
+            }
+        }
+    };
+
+    const SHOP_ITEMS = [
+        { id: 'sword', name: 'Kiếm Dài', cost: 250, atk: 24 },
+        { id: 'boots', name: 'Giày Kiên', cost: 280, spd: 32, armor: 8 },
+        { id: 'frost', name: 'Áo Băng', cost: 420, hp: 300, armor: 22 },
+        { id: 'staff', name: 'Quyền Trượng', cost: 460, atk: 34, mp: 140 },
+        { id: 'fenrir', name: 'Nanh Fenrir', cost: 650, atk: 58 },
+        { id: 'ga', name: 'Giáp Hộ Mệnh', cost: 750, hp: 220, armor: 20, revive: true }
+    ];
+
+    // ==================== INLINE SVG VECTOR ICONS ====================
+    const ROLE_ICONS = {
+        warrior: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5c451" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+        marksman: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>',
+        mage: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>',
+        assassin: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M19 6l-6 6"/><path d="M21 3l-3 3"/></svg>'
+    };
+
+    const SKILL_ICONS = {
+        warrior: {
+            Q: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l12-12"/><path d="M14 4h6v6"/><path d="M7 13l4 4"/><path d="M19 13a8 8 0 0 1-8 8" stroke="#f59e0b"/></svg>',
+            W: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f5c451" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="5 3"/><path d="M12 6l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V8l5-2z" fill="rgba(245,196,81,0.28)"/></svg>',
+            E: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13"/><path d="M8 6h8"/><path d="M4 18c2-2 14-2 16 0"/><path d="M2 21c4-3 16-3 20 0" stroke="#f97316"/></svg>'
+        },
+        marksman: {
+            Q: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M15 7l5 5-5 5"/><path d="M4 7l10-3"/><path d="M4 17l10 3"/></svg>',
+            W: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9" fill="rgba(251,191,36,0.3)"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg>',
+            E: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l2 14"/><path d="M12 2l2 18"/><path d="M18 5l2 13"/><circle cx="8" cy="20" r="1.4" fill="#fde047"/><circle cx="14" cy="21" r="1.4" fill="#fde047"/></svg>'
+        },
+        mage: {
+            Q: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-3-4-8-5-9-1s3 7 9 3c6 4 10 1 9-3s-6-3-9 1z" fill="rgba(45,212,191,0.28)"/><circle cx="12" cy="12" r="1.5" fill="#ccfbf1"/></svg>',
+            W: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17c4-4 12-4 16 0"/><path d="M6 12c3-3 9-3 12 0"/><path d="M9 7c2-2 4-2 6 0"/><path d="M12 3v17" stroke="#f472b6" stroke-dasharray="2 2"/></svg>',
+            E: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 5L20 9l-5.5 2L12 16l-2.5-5L4 9l5.5-2z" fill="rgba(192,132,252,0.32)"/><circle cx="6" cy="19" r="1.8" fill="#5eead4"/><circle cx="18" cy="18" r="1.8" fill="#fde047"/></svg>'
+        },
+        assassin: {
+            Q: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18L19 5"/><path d="M8 20l11-9" stroke="#c084fc"/><path d="M14 5h5v5"/></svg>',
+            W: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5a10 10 0 1 1-14 0"/><path d="M5 19L19 5" stroke="#38bdf8"/></svg>',
+            E: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c4-8 14-8 18 0-4 8-14 8-18 0z" fill="rgba(192,132,252,0.22)"/><path d="M7 7l10 10M17 7L7 17" stroke="#c084fc"/></svg>'
+        }
+    };
+
+    const ITEM_ICONS = {
+        sword: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6L9 21H3v-6L14.5 3.5z" fill="rgba(203,213,225,0.25)"/><path d="M6 12l6 6" stroke="#f5c451"/></svg>',
+        boots: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h6v7l6 3v5H5v-4l2-11z" fill="rgba(56,189,248,0.22)"/><path d="M5 17h14" stroke="#f5c451"/></svg>',
+        frost: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" fill="rgba(56,189,248,0.25)"/><path d="M12 7v10M8.5 10l7 4M15.5 10l-7 4" stroke="#e0f2fe" stroke-width="1.4"/></svg>',
+        staff: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L16 8" stroke="#b45309"/><circle cx="17.5" cy="6.5" r="3.5" fill="rgba(192,132,252,0.45)" stroke="#f5d0fe"/></svg>',
+        fenrir: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 5 6 7 6 12a6 6 0 1 1-12 0c0-5 4-7 6-12z" fill="rgba(248,113,113,0.28)"/><path d="M12 10v7M9.5 14.5l2.5 2.5 2.5-2.5" stroke="#fde047"/></svg>',
+        ga: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" fill="rgba(253,224,71,0.22)"/><path d="M12 7v8M8 11h8" stroke="#fef9c3"/></svg>'
+    };
+
+    // ==================== CANVAS & PROCEDURAL TEXTURES ====================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const miniCanvas = document.getElementById('minimapCanvas');
+    const miniCtx = miniCanvas ? miniCanvas.getContext('2d') : null;
+
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let grassPattern = null;
+    let stonePattern = null;
+
+    function makeCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        return c;
+    }
+
+    function createProceduralTextures() {
+        const gc = makeCanvas(160, 160);
+        const gctx = gc.getContext('2d');
+        gctx.fillStyle = '#1b3526';
+        gctx.fillRect(0, 0, 160, 160);
+        for (let i = 0; i < 48; i++) {
+            const x = (i * 53) % 160, y = (i * 97) % 160;
+            const r = safeR(10 + (i % 5) * 6);
+            gctx.fillStyle = i % 3 === 0 ? 'rgba(18, 40, 27, 0.56)' : (i % 3 === 1 ? 'rgba(38, 72, 46, 0.36)' : 'rgba(54, 62, 38, 0.25)');
+            gctx.beginPath(); gctx.arc(x, y, r, 0, Math.PI * 2); gctx.fill();
+        }
+        gctx.strokeStyle = 'rgba(84, 138, 78, 0.35)';
+        gctx.lineWidth = 1.2;
+        for (let i = 0; i < 65; i++) {
+            const x = (i * 29 + 11) % 156, y = (i * 61 + 7) % 156;
+            gctx.beginPath();
+            gctx.moveTo(x, y); gctx.lineTo(x - 2, y - 6);
+            gctx.moveTo(x + 2, y); gctx.lineTo(x + 4, y - 5);
+            gctx.stroke();
+        }
+        grassPattern = ctx.createPattern(gc, 'repeat');
+
+        const sc = makeCanvas(128, 128);
+        const sctx = sc.getContext('2d');
+        sctx.fillStyle = '#252c33';
+        sctx.fillRect(0, 0, 128, 128);
+        [[0,0,64,64],[64,0,64,64],[32,64,64,64],[-32,64,64,64],[96,64,64,64]].forEach(([x,y,w,h]) => {
+            sctx.fillStyle = '#3c454e';
+            sctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+            sctx.fillStyle = 'rgba(255,255,255,0.08)';
+            sctx.fillRect(x + 2, y + 2, w - 4, 4);
+            sctx.fillStyle = 'rgba(0,0,0,0.34)';
+            sctx.fillRect(x + 2, y + h - 6, w - 4, 4);
+            sctx.strokeStyle = 'rgba(15,23,42,0.52)';
+            sctx.lineWidth = 1;
+            sctx.beginPath();
+            sctx.moveTo(x + 14, y + 16); sctx.lineTo(x + 28, y + 26); sctx.lineTo(x + 36, y + 44);
+            sctx.stroke();
+            sctx.fillStyle = 'rgba(48, 92, 54, 0.5)';
+            sctx.beginPath(); sctx.arc(x + 3, y + 3, 4, 0, Math.PI * 2); sctx.fill();
+        });
+        stonePattern = ctx.createPattern(sc, 'repeat');
+    }
+
+    function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.max(1, Math.floor(viewW * dpr));
+        canvas.height = Math.max(1, Math.floor(viewH * dpr));
+        canvas.style.width = viewW + 'px';
+        canvas.style.height = viewH + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    createProceduralTextures();
+
+    // ==================== CEL-SHADED 2.5D HERO MODEL ====================
+    function drawHeroModel(c, key, team, t, isMoving, atkAnim, facing, scale = 1, buffs = null, zHeight = 0, silhouetteColor = null, spinAngle = 0) {
+        c.save();
+        c.scale(scale, scale);
+
+        const flip = Math.cos(facing) < -0.15 ? -1 : 1;
+        const bob = (isMoving ? Math.sin(t * 14) * 3 : Math.sin(t * 3.5) * 1.4);
+        const swing = atkAnim > 0 ? Math.sin(atkAnim * Math.PI) : 0;
+
+        // Ground shadow (shrinks slightly as zHeight increases)
+        if (!silhouetteColor) {
+            const shScale = clamp(1 - zHeight * 0.0045, 0.45, 1);
+            const shGrad = c.createRadialGradient(0, 17, 2, 0, 17, safeR(23 * shScale));
+            shGrad.addColorStop(0, `rgba(0,0,0,${0.72 * shScale})`);
+            shGrad.addColorStop(0.55, `rgba(0,0,0,${0.32 * shScale})`);
+            shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = shGrad;
+            c.beginPath(); c.ellipse(0, 17, safeR(22 * shScale), safeR(9.5 * shScale), 0, 0, Math.PI * 2); c.fill();
+
+            if (buffs) {
+                if (buffs.blue > 0) {
+                    c.strokeStyle = 'rgba(56,189,248,0.88)'; c.lineWidth = 2.5;
+                    c.beginPath(); c.ellipse(0, 15, 25, 11, 0, 0, Math.PI * 2); c.stroke();
+                }
+                if (buffs.red > 0) {
+                    c.strokeStyle = 'rgba(248,113,113,0.92)'; c.lineWidth = 2.5;
+                    c.beginPath(); c.ellipse(0, 15, 28, 12.5, 0, 0, Math.PI * 2); c.stroke();
+                }
+                if (buffs.caesar > 0) {
+                    c.strokeStyle = 'rgba(192,132,252,0.92)'; c.lineWidth = 3;
+                    c.beginPath(); c.ellipse(0, 15, 31, 14, 0, 0, Math.PI * 2); c.stroke();
+                }
+            }
+        }
+
+        // Lift model by -zHeight
+        c.translate(0, bob - zHeight);
+        if (spinAngle) c.rotate(spinAngle);
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+        const ink = silhouetteColor || '#111827';
+
+        if (key === 'warrior') {
+            const capeWave = Math.sin(t * 7.5) * 4.5 + (isMoving ? -7 : 0);
+            c.fillStyle = silhouetteColor || (team === 'blue' ? '#b91c1c' : '#7f1d1d');
+            c.strokeStyle = ink; c.lineWidth = 2.2;
+            c.beginPath();
+            c.moveTo(-10 * flip, -9);
+            c.quadraticCurveTo(-24 * flip, 7 + capeWave, -18 * flip, 20);
+            c.lineTo(8 * flip, 14); c.closePath(); c.fill(); c.stroke();
+
+            if (!silhouetteColor) {
+                const grad = c.createLinearGradient(-12, -12, 12, 12);
+                grad.addColorStop(0, '#fef08a'); grad.addColorStop(0.5, '#d97706'); grad.addColorStop(1, '#78350f');
+                c.fillStyle = grad;
+            } else c.fillStyle = silhouetteColor;
+            c.beginPath(); c.roundRect(-12, -10, 24, 23, 6); c.fill(); c.stroke();
+            if (!silhouetteColor) { c.fillStyle = 'rgba(255,251,235,0.45)'; c.fillRect(-8, -7, 6, 13); }
+
+            c.fillStyle = silhouetteColor || '#e2e8f0';
+            c.beginPath();
+            c.moveTo(-14 * flip, -4); c.lineTo(-4 * flip, -4); c.lineTo(-4 * flip, 8);
+            c.lineTo(-9 * flip, 15); c.lineTo(-14 * flip, 8); c.closePath(); c.fill(); c.stroke();
+            if (!silhouetteColor) {
+                c.strokeStyle = '#d97706'; c.lineWidth = 2;
+                c.beginPath(); c.moveTo(-9 * flip, -2); c.lineTo(-9 * flip, 12); c.stroke();
+            }
+
+            c.fillStyle = silhouetteColor || '#fde68a'; c.strokeStyle = ink; c.lineWidth = 2.2;
+            c.beginPath(); c.arc(0, -16, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+            if (!silhouetteColor) {
+                c.fillStyle = '#dc2626'; c.beginPath();
+                c.moveTo(0, -28); c.quadraticCurveTo(-8 * flip, -25, -10 * flip, -17); c.lineTo(0, -23); c.closePath(); c.fill(); c.stroke();
+            }
+
+            c.save();
+            c.translate(12 * flip, 0);
+            c.rotate((-0.5 + swing * 2.15) * flip);
+            c.fillStyle = silhouetteColor || '#fef08a'; c.strokeStyle = ink; c.lineWidth = 2;
+            c.beginPath(); c.moveTo(-3, 0); c.lineTo(-4, -30); c.lineTo(0, -37); c.lineTo(4, -30); c.lineTo(3, 0); c.closePath(); c.fill(); c.stroke();
+            if (!silhouetteColor) { c.fillStyle = '#f59e0b'; c.fillRect(-8, -2, 16, 5); }
+            c.restore();
+
+        } else if (key === 'marksman') {
+            c.fillStyle = silhouetteColor || '#1e293b'; c.strokeStyle = ink; c.lineWidth = 2.2;
+            c.beginPath(); c.roundRect(-11, -10, 22, 24, 5); c.fill(); c.stroke();
+            if (!silhouetteColor) {
+                c.fillStyle = '#475569'; c.fillRect(-7, -7, 5, 16);
+                c.fillStyle = '#dc2626'; c.beginPath();
+                c.moveTo(-10, -8); c.lineTo(10, -8); c.lineTo(8, -2); c.lineTo(-10, -2); c.closePath(); c.fill(); c.stroke();
+            }
+            c.fillStyle = silhouetteColor || '#fde6d2'; c.beginPath(); c.arc(0, -15, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = silhouetteColor || '#0f172a';
+            c.beginPath(); c.ellipse(0, -21, 16, 5, -0.08 * flip, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.roundRect(-8, -29, 16, 9, 3); c.fill(); c.stroke();
+            if (!silhouetteColor) {
+                c.fillStyle = '#f8fafc'; c.beginPath();
+                c.moveTo(-6 * flip, -26); c.quadraticCurveTo(-18 * flip, -34, -14 * flip, -20); c.closePath(); c.fill(); c.stroke();
+            }
+            c.save();
+            const recoil = swing * -6;
+            c.translate((13 + recoil) * flip, 0);
+            c.fillStyle = silhouetteColor || '#cbd5e1'; c.strokeStyle = ink; c.lineWidth = 2;
+            c.fillRect(-2 * flip, -3, 18 * flip, 6); c.strokeRect(-2 * flip, -3, 18 * flip, 6);
+            c.beginPath(); c.moveTo(10 * flip, -12); c.quadraticCurveTo(17 * flip, 0, 10 * flip, 12); c.stroke();
+            if (!silhouetteColor && atkAnim > 0.45) {
+                c.fillStyle = '#fef08a';
+                const sr = safeR(9 * atkAnim);
+                c.beginPath();
+                c.moveTo(19 * flip, -sr); c.lineTo(22 * flip, -2); c.lineTo((19 + sr) * flip, 0);
+                c.lineTo(22 * flip, 2); c.lineTo(19 * flip, sr); c.lineTo(16 * flip, 2);
+                c.lineTo((19 - sr) * flip, 0); c.lineTo(16 * flip, -2); c.closePath(); c.fill();
+            }
+            c.restore();
+
+        } else if (key === 'mage') {
+            const flap = Math.sin(t * 13) * 0.35;
+            c.save();
+            c.fillStyle = silhouetteColor || 'rgba(45, 212, 191, 0.58)';
+            c.strokeStyle = silhouetteColor || '#0f766e'; c.lineWidth = 1.6;
+            c.save(); c.rotate(-0.4 + flap);
+            c.beginPath(); c.ellipse(-15, -4, 15, 8, -0.35, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+            c.save(); c.rotate(0.4 - flap);
+            c.beginPath(); c.ellipse(15, -4, 15, 8, 0.35, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+            c.restore();
+
+            c.fillStyle = silhouetteColor || '#ec4899'; c.strokeStyle = ink; c.lineWidth = 2;
+            c.beginPath(); c.moveTo(-8, -8); c.lineTo(8, -8); c.lineTo(14, 15); c.lineTo(-14, 15); c.closePath(); c.fill(); c.stroke();
+            if (!silhouetteColor) {
+                c.fillStyle = '#fbcfe8'; c.beginPath(); c.moveTo(-4, -8); c.lineTo(4, -8); c.lineTo(6, 15); c.lineTo(-6, 15); c.closePath(); c.fill();
+            }
+            c.fillStyle = silhouetteColor || '#fde6d2'; c.beginPath(); c.arc(0, -15, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = silhouetteColor || '#be185d'; c.beginPath(); c.arc(0, -18, 9.5, Math.PI, Math.PI * 2); c.fill(); c.stroke();
+
+            c.save();
+            c.translate(14 * flip, 2);
+            c.rotate((-0.15 + swing * 0.65) * flip);
+            c.strokeStyle = silhouetteColor || '#92400e'; c.lineWidth = 3.5;
+            c.beginPath(); c.moveTo(0, 14); c.lineTo(0, -24); c.stroke();
+            c.fillStyle = silhouetteColor || '#2dd4bf'; c.strokeStyle = silhouetteColor || '#ccfbf1'; c.lineWidth = 1.8;
+            c.beginPath(); c.arc(0, -27, safeR(7 + Math.sin(t * 6) * 1.2), 0, Math.PI * 2); c.fill(); c.stroke();
+            c.restore();
+
+        } else if (key === 'assassin') {
+            const scarfWave = Math.sin(t * 10) * 5;
+            c.fillStyle = silhouetteColor || '#4c1d95'; c.strokeStyle = ink; c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(-8 * flip, -10);
+            c.quadraticCurveTo(-28 * flip, -6 + scarfWave, -22 * flip, 12);
+            c.lineTo(-4 * flip, 4); c.closePath(); c.fill(); c.stroke();
+
+            c.fillStyle = silhouetteColor || '#1e1b4b'; c.strokeStyle = ink; c.lineWidth = 2.2;
+            c.beginPath(); c.roundRect(-10, -10, 20, 22, 5); c.fill(); c.stroke();
+            if (!silhouetteColor) { c.fillStyle = '#6366f1'; c.fillRect(-6, -8, 4, 15); }
+
+            c.fillStyle = silhouetteColor || '#312e81'; c.beginPath(); c.arc(0, -16, 9.5, 0, Math.PI * 2); c.fill(); c.stroke();
+            if (!silhouetteColor) { c.fillStyle = '#38bdf8'; c.fillRect(1 * flip, -17, 4 * flip, 2.5); }
+
+            c.save();
+            c.translate(12 * flip, -1);
+            c.rotate((-0.6 + swing * 2.2) * flip);
+            c.fillStyle = silhouetteColor || '#38bdf8'; c.strokeStyle = silhouetteColor || '#1e1b4b'; c.lineWidth = 1.8;
+            c.beginPath(); c.moveTo(0, 0); c.lineTo(24 * flip, -6); c.lineTo(18 * flip, 3); c.closePath(); c.fill(); c.stroke();
+            c.restore();
+
+            c.save();
+            c.translate(-12 * flip, 3);
+            c.rotate((0.6 - swing * 1.9) * flip);
+            c.fillStyle = silhouetteColor || '#c084fc'; c.strokeStyle = silhouetteColor || '#1e1b4b'; c.lineWidth = 1.8;
+            c.beginPath(); c.moveTo(0, 0); c.lineTo(-20 * flip, -5); c.lineTo(-14 * flip, 4); c.closePath(); c.fill(); c.stroke();
+            c.restore();
+        }
+        c.restore();
+    }
+
+    // ==================== HERO SELECT PREVIEWS ====================
+    let selectedHeroKey = 'warrior';
+    let previewAnimId = null;
+    let gameActive = false;
+
+    const heroGrid = document.getElementById('heroGrid');
+    const previewCanvases = [];
+
+    Object.values(HERO_CONFIGS).forEach((cfg) => {
+        const card = document.createElement('div');
+        card.className = 'hero-card' + (cfg.id === selectedHeroKey ? ' selected' : '');
+        card.dataset.id = cfg.id;
+
+        const pBox = document.createElement('div');
+        pBox.className = 'preview-box';
+        const pCanvas = document.createElement('canvas');
+        pCanvas.width = 118; pCanvas.height = 118;
+        pBox.appendChild(pCanvas);
+        previewCanvases.push({ id: cfg.id, canvas: pCanvas, ctx: pCanvas.getContext('2d'), flash: 0 });
+
+        const info = document.createElement('div');
+        info.innerHTML = `<div class="hero-name">${cfg.name}</div><div class="hero-role">${ROLE_ICONS[cfg.id] || ''}${cfg.role}</div><div class="hero-desc">${cfg.desc}</div>`;
+
+        card.appendChild(pBox);
+        card.appendChild(info);
+
+        card.addEventListener('click', () => {
+            unlockAudio();
+            playSound(520, 'triangle', 0.09, 0.04);
+            selectedHeroKey = cfg.id;
+            const pv = previewCanvases.find(x => x.id === cfg.id);
+            if (pv) pv.flash = 1.0;
+            document.querySelectorAll('.hero-card').forEach(el => el.classList.toggle('selected', el.dataset.id === cfg.id));
+        });
+        heroGrid.appendChild(card);
+    });
+
+    function runPreviewLoop(ts) {
+        if (gameActive) { previewAnimId = null; return; }
+        const t = ts * 0.001;
+        previewCanvases.forEach((p, idx) => {
+            const pc = p.ctx;
+            pc.clearRect(0, 0, 118, 118);
+            if (p.flash > 0) {
+                p.flash = Math.max(0, p.flash - 0.03);
+                const g = pc.createRadialGradient(59, 64, 4, 59, 64, safeR(54 * p.flash + 16));
+                g.addColorStop(0, `rgba(254, 240, 138, ${p.flash * 0.65})`);
+                g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                pc.fillStyle = g;
+                pc.beginPath(); pc.arc(59, 64, 58, 0, Math.PI * 2); pc.fill();
+            }
+            pc.save();
+            pc.translate(59, 68);
+            const s = Math.sin(t * 2.2 + idx);
+            const atk = p.flash > 0.2 ? p.flash : (s > 0.7 ? (s - 0.7) * 3.3 : 0);
+            drawHeroModel(pc, p.id, 'blue', t + idx, p.id === selectedHeroKey, atk, 0.2, 1.5, null, p.flash > 0.5 ? Math.sin(p.flash * Math.PI) * 14 : 0);
+            pc.restore();
+        });
+        previewAnimId = requestAnimationFrame(runPreviewLoop);
+    }
+    previewAnimId = requestAnimationFrame(runPreviewLoop);
+
+    // ==================== GAME STATE & VFX ARRAYS ====================
+    let gameLoopId = null;
+    let lastTime = 0;
+    let matchTime = 0;
+    let animTime = 0;
+    let scoreBlue = 0;
+    let scoreRed = 0;
+    let firstBlood = false;
+    let shakeTimer = 0;
+    let shakePower = 0;
+    let hitstopTimer = 0;
+    let bannerTimer = 0;
+    let minionWaveTimer = 2;
+    let caesarSpawned = false;
+    let hoveredSkill = null;
+
+    const camera = { x: 0, y: 0 };
+    const keys = {};
+    let moveTarget = null;
+    let mouseMoved = false;
+    let mouseWorld = { x: MAP_W / 2, y: MAP_H / 2 };
+
+    let player = null;
+    let entities = [];
+    let projectiles = [];
+    let particles = [];
+    let slashes = [];
+    let groundDecals = [];
+    let afterimages = [];
+    let skillEffects = [];
+    let popups = [];
+    let ownedItems = new Set();
+
+    const trees = [
+        { x: 260, y: 300, r: 52 }, { x: 500, y: 240, r: 46 }, { x: 760, y: 180, r: 50 },
+        { x: 1440, y: 1240, r: 52 }, { x: 1720, y: 1180, r: 48 }, { x: 1940, y: 1080, r: 54 },
+        { x: 340, y: 840, r: 44 }, { x: 640, y: 600, r: 40 }, { x: 1560, y: 860, r: 44 },
+        { x: 1840, y: 600, r: 46 }, { x: 1280, y: 280, r: 48 }, { x: 920, y: 1200, r: 48 }
+    ];
+    const bushes = [
+        { x: 860, y: 610, r: 58 }, { x: 1340, y: 850, r: 58 },
+        { x: 980, y: 940, r: 52 }, { x: 1220, y: 520, r: 52 }
+    ];
+    const lanterns = [
+        { x: 430, y: MAP_H - 340 }, { x: 760, y: MAP_H - 540 },
+        { x: MAP_W - 430, y: 340 }, { x: MAP_W - 760, y: 540 },
+        { x: MAP_W / 2 - 120, y: MAP_H / 2 - 80 }, { x: MAP_W / 2 + 120, y: MAP_H / 2 + 80 }
+    ];
+    const fireflies = Array.from({ length: 28 }, (_, i) => ({
+        x: 150 + (i * 289) % (MAP_W - 300),
+        y: 150 + (i * 419) % (MAP_H - 300),
+        phase: i * 1.3
+    }));
+    const flowers = Array.from({ length: 65 }, (_, i) => ({
+        x: 120 + (i * 211) % (MAP_W - 240),
+        y: 120 + (i * 337) % (MAP_H - 240),
+        color: i % 3 === 0 ? '#fde68a' : (i % 3 === 1 ? '#f9a8d4' : '#e0f2fe')
+    }));
+
+    function showBanner(text, dur = 2.4) {
+        const b = document.getElementById('banner');
+        if (!b) return;
+        b.textContent = text; b.classList.add('show'); bannerTimer = dur;
+    }
+    function addPopup(x, y, text, color = '#fff', kind = 'normal') {
+        popups.push({ x, y, text, color, kind, life: 0.92, maxLife: 0.92, vy: kind === 'crit' ? -95 : -68, vx: (Math.random() - 0.5) * 32 });
+    }
+    function addSparks(x, y, color, count = 8, speedMax = 160) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = 40 + Math.random() * speedMax;
+            particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 2 + Math.random() * 2.8, color, life: 0.28 + Math.random() * 0.26, maxLife: 0.54 });
+        }
+    }
+    function addAfterimage(hero, color = 'rgba(192,132,252,0.7)') {
+        afterimages.push({
+            heroKey: hero.heroKey, team: hero.team, x: hero.x, y: hero.y,
+            z: hero.z || 0, facing: hero.facing, color, life: 0.3, maxLife: 0.3
+        });
+    }
+    function addSlash(x, y, angle, r, color, life = 0.25, opts = {}) {
+        slashes.push({ x, y, angle, r, color, life, maxLife: life, ring: !!opts.ring, cross: !!opts.cross, arcSpan: opts.arcSpan || 0.9, lineWidth: opts.lineWidth || 8 });
+    }
+    function addDecal(kind, x, y, r, color, life = 4.0) {
+        groundDecals.push({ kind, x, y, r, color, life, maxLife: life });
+    }
+    function triggerHitstop(dur = 0.035, shake = 8) {
+        hitstopTimer = Math.max(hitstopTimer, dur);
+        shakeTimer = Math.max(shakeTimer, 0.28);
+        shakePower = Math.max(shakePower, shake);
+    }
+
+    // ==================== ENTITY FACTORIES ====================
+    function createHero(key, team, x, y, isPlayer = false) {
+        const cfg = HERO_CONFIGS[key];
+        return {
+            type: 'hero', heroKey: key, name: cfg.name, team, isPlayer,
+            x, y, z: 0, vz: 0, radius: 22, facing: team === 'blue' ? -0.5 : 2.6,
+            hp: cfg.maxHp, maxHp: cfg.maxHp, mp: cfg.maxMp, maxMp: cfg.maxMp,
+            atk: cfg.atk, armor: cfg.armor, range: cfg.range, speed: cfg.speed,
+            lvl: 1, xp: 0, xpNext: 120, gold: 0,
+            kills: 0, deaths: 0, assists: 0, streak: 0,
+            alive: true, respawnTimer: 0, atkTimer: 0, atkAnim: 0, comboFlip: 1,
+            stunTimer: 0, qBoostTimer: 0, wOrbitTimer: 0, wOrbitTick: 0,
+            cd: { Q: 0, W: 0, E: 0, F: 0, B: 0 },
+            maxCd: { Q: cfg.cd.Q, W: cfg.cd.W, E: cfg.cd.E, F: 24, B: 5 },
+            recallTimer: 0, dashTimer: 0, dashVx: 0, dashVy: 0, dashTrailTimer: 0,
+            hasRevive: false,
+            buffs: { blue: 0, red: 0, caesar: 0 }
+        };
+    }
+
+    function createTower(team, x, y, isNexus = false) {
+        return {
+            type: isNexus ? 'nexus' : 'tower',
+            name: isNexus ? 'Nhà Chính' : 'Trụ',
+            team, x, y, z: 0, vz: 0, radius: isNexus ? 46 : 34,
+            hp: isNexus ? 3400 : 1850, maxHp: isNexus ? 3400 : 1850,
+            atk: isNexus ? 115 : 92, range: isNexus ? 260 : 250,
+            atkTimer: 0, target: null, alive: true
+        };
+    }
+
+    function createMonster(kind, x, y) {
+        const isCaesar = kind === 'caesar';
+        return {
+            type: 'monster', monsterKind: kind,
+            name: isCaesar ? 'Tà Thần Caesar' : (kind === 'blue' ? 'Bùa Xanh' : 'Bùa Đỏ'),
+            team: 'neutral', x, y, z: 0, vz: 0, homeX: x, homeY: y,
+            radius: isCaesar ? 38 : 26,
+            hp: isCaesar ? 2600 : 980, maxHp: isCaesar ? 2600 : 980,
+            atk: isCaesar ? 90 : 48, range: 95, speed: 120,
+            atkTimer: 0, stunTimer: 0, alive: true, respawnTimer: 0
+        };
+    }
+
+    // ==================== SHOP & TOOLTIPS ====================
+    function initShop() {
+        const grid = document.getElementById('shopGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        SHOP_ITEMS.forEach(item => {
+            const btn = document.createElement('button');
+            btn.className = 'item-btn';
+            btn.dataset.id = item.id;
+            btn.innerHTML = `${ITEM_ICONS[item.id] || ''}<span>${item.name}</span><div class="item-cost">${item.cost}g</div>`;
+            btn.addEventListener('click', () => buyItem(item));
+            grid.appendChild(btn);
+        });
+    }
+
+    function buyItem(item) {
+        if (!player || !player.alive || ownedItems.has(item.id) || player.gold < item.cost) return;
+        unlockAudio();
+        player.gold -= item.cost;
+        ownedItems.add(item.id);
+        if (item.atk) player.atk += item.atk;
+        if (item.spd) player.speed += item.spd;
+        if (item.hp) { player.maxHp += item.hp; player.hp += item.hp; }
+        if (item.mp) { player.maxMp += item.mp; player.mp += item.mp; }
+        if (item.armor) player.armor += item.armor;
+        if (item.revive) player.hasRevive = true;
+        addPopup(player.x, player.y - 38, `+ ${item.name}`, '#fde047', 'crit');
+        playSound(680, 'triangle', 0.14, 0.06);
+        updateHud();
+    }
+
+    function updateSkillTooltips() {
+        const cfg = HERO_CONFIGS[selectedHeroKey];
+        if (!cfg) return;
+        ['Q', 'W', 'E'].forEach(k => {
+            const s = cfg.skills[k];
+            const el = document.getElementById('tt' + k);
+            if (el && s) {
+                el.innerHTML = `<div class="tt-title">${s.name}</div><div>${s.desc}</div><div class="tt-meta">Hồi chiêu: ${cfg.cd[k]}s &bull; Tầm: ${cfg.skillRange[k]}</div>`;
+            }
+        });
+    }
+
+    // ==================== MATCH START / END ====================
+    function startMatch() {
+        unlockAudio();
+        if (previewAnimId) { cancelAnimationFrame(previewAnimId); previewAnimId = null; }
+        if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
+
+        gameActive = true;
+        matchTime = 0; scoreBlue = 0; scoreRed = 0; firstBlood = false;
+        caesarSpawned = false; minionWaveTimer = 1.5; hitstopTimer = 0;
+        ownedItems.clear();
+        entities = []; projectiles = []; particles = []; slashes = [];
+        groundDecals = []; afterimages = []; skillEffects = []; popups = [];
+        moveTarget = null;
+
+        player = createHero(selectedHeroKey, 'blue', 320, MAP_H - 290, true);
+        entities.push(player);
+        const otherKeys = Object.keys(HERO_CONFIGS).filter(k => k !== selectedHeroKey);
+        otherKeys.forEach((k, i) => entities.push(createHero(k, 'blue', 240 + i * 50, MAP_H - 180 - (i % 2) * 65, false)));
+        entities.push(createHero('warrior', 'blue', 370, MAP_H - 190, false));
+
+        ['warrior', 'marksman', 'mage', 'assassin', 'marksman'].forEach((k, i) => {
+            entities.push(createHero(k, 'red', MAP_W - 260 - i * 45, 220 + (i % 2) * 65, false));
+        });
+
+        entities.push(createTower('blue', 190, MAP_H - 170, true));
+        entities.push(createTower('blue', 540, MAP_H - 420, false));
+        entities.push(createTower('blue', 860, MAP_H - 610, false));
+        entities.push(createTower('red', MAP_W - 190, 170, true));
+        entities.push(createTower('red', MAP_W - 540, 420, false));
+        entities.push(createTower('red', MAP_W - 860, 610, false));
+
+        entities.push(createMonster('blue', 660, 960));
+        entities.push(createMonster('red', 1540, 500));
+
+        initShop();
+        updateSkillTooltips();
+        document.getElementById('selectScreen').classList.add('hidden');
+        document.getElementById('endScreen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('heroNameHud').textContent = player.name;
+
+        const heroIcons = SKILL_ICONS[selectedHeroKey] || SKILL_ICONS.warrior;
+        ['Q', 'W', 'E'].forEach(k => {
+            const el = document.getElementById('ico' + k);
+            if (el) el.innerHTML = heroIcons[k] || '';
+        });
+
+        camera.x = clamp(player.x - viewW / 2, 0, Math.max(0, MAP_W - viewW));
+        camera.y = clamp(player.y - viewH / 2, 0, Math.max(0, MAP_H - viewH));
+
+        showBanner('CHÀO MỪNG ĐẾN BÌNH NGUYÊN VÔ TẬN!');
+        playSound(440, 'triangle', 0.25, 0.06);
+
+        lastTime = performance.now();
+        gameLoopId = requestAnimationFrame(gameLoop);
+    }
+
+    function spawnMinionWave() {
+        const makeMinion = (team, x, y, ranged) => ({
+            type: 'minion', name: ranged ? 'Lính Đánh Xa' : 'Lính Cận Chiến',
+            team, ranged, x, y, z: 0, vz: 0, radius: ranged ? 11 : 13,
+            hp: ranged ? 190 : 280, maxHp: ranged ? 190 : 280,
+            atk: ranged ? 26 : 20, armor: 4, range: ranged ? 175 : 44, speed: 122,
+            atkTimer: 0, stunTimer: 0, alive: true
+        });
+        for (let i = 0; i < 3; i++) {
+            entities.push(makeMinion('blue', 310 + i * 24, MAP_H - 250 + i * 18, i === 2));
+            entities.push(makeMinion('red', MAP_W - 310 - i * 24, 250 - i * 18, i === 2));
+        }
+    }
+
+    function findNearestEnemy(unit, maxRange) {
+        let best = null, bestD = maxRange;
+        for (const e of entities) {
+            if (!e.alive || e.team === unit.team || e.team === 'neutral') continue;
+            const d = dist(unit, e);
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        return best;
+    }
+
+    function dealDamage(attacker, target, rawDmg, isMagic = false, isCrit = false) {
+        if (!target || !target.alive) return;
+        const armorMit = isMagic ? 0 : (target.armor || 0) * 0.5;
+        let bonus = 1;
+        if (attacker?.buffs?.caesar > 0) bonus *= 1.35;
+        if (attacker?.buffs?.red > 0 && !isMagic) bonus *= 1.18;
+        const dmg = Math.max(8, Math.round(rawDmg * bonus - armorMit));
+        target.hp -= dmg;
+        if (target.type === 'hero' && target.recallTimer > 0) {
+            target.recallTimer = 0;
+            addSparks(target.x, target.y, '#38bdf8', 10);
+        }
+
+        const color = isCrit ? '#fde047' : (isMagic ? '#c084fc' : '#f8fafc');
+        addPopup(target.x + (Math.random() - 0.5) * 16, target.y - 26 - (target.z || 0), `${dmg}${isCrit ? '!' : ''}`, color, isCrit ? 'crit' : 'normal');
+        addSparks(target.x, target.y - (target.z || 0), isMagic ? '#c084fc' : '#fef08a', isCrit ? 11 : 5);
+
+        if (target.hp <= 0) {
+            if (target.type === 'hero' && target.hasRevive) {
+                target.hasRevive = false;
+                target.hp = Math.round(target.maxHp * 0.58);
+                addPopup(target.x, target.y - 38, 'HỒI SINH!', '#4ade80', 'crit');
+                addDecal('ring', target.x, target.y, 58, '#fde047', 1.8);
+                addSparks(target.x, target.y, '#fde047', 22);
+                playSound(620, 'sine', 0.35, 0.08);
+                return;
+            }
+            target.alive = false; target.hp = 0;
+            if (target.type === 'nexus') { endMatch(target.team === 'red'); return; }
+            if (target.type === 'tower') {
+                triggerHitstop(0.04, 10);
+                addDecal('crater', target.x, target.y, 55, '#fb923c', 5);
+                addSparks(target.x, target.y, '#fb923c', 26);
+                showBanner(target.team === 'red' ? 'ĐỒNG MINH PHÁ HỦY TRỤ ĐỊCH!' : 'TRỤ ĐỒNG MINH BỊ PHÁ HỦY!');
+                if (attacker?.team === 'blue' && player) player.gold += 150;
+            }
+            if (target.type === 'minion') {
+                if (attacker?.isPlayer) { attacker.gold += 28; gainXp(attacker, 36); }
+                else if (attacker?.type === 'hero') gainXp(attacker, 36);
+            }
+            if (target.type === 'monster') {
+                target.respawnTimer = target.monsterKind === 'caesar' ? 50 : 35;
+                if (attacker?.type === 'hero') {
+                    attacker.gold += target.monsterKind === 'caesar' ? 280 : 110;
+                    gainXp(attacker, target.monsterKind === 'caesar' ? 220 : 100);
+                    if (target.monsterKind === 'blue') attacker.buffs.blue = 30;
+                    if (target.monsterKind === 'red') attacker.buffs.red = 30;
+                    if (target.monsterKind === 'caesar') {
+                        entities.forEach(e => { if (e.team === attacker.team && e.type === 'hero') e.buffs.caesar = 40; });
+                        showBanner(`${attacker.name.toUpperCase()} HẠ GỤC TÀ THẦN CAESAR!`);
+                        triggerHitstop(0.045, 11);
+                    }
+                }
+            }
+            if (target.type === 'hero') {
+                target.deaths++; target.streak = 0; target.respawnTimer = 8 + target.lvl * 0.6;
+                if (target.team === 'red') scoreBlue++; else scoreRed++;
+                if (attacker?.type === 'hero') {
+                    attacker.kills++; attacker.streak++; attacker.gold += 200; gainXp(attacker, 160);
+                    if (!firstBlood) { firstBlood = true; showBanner('CHIẾN CÔNG ĐẦU!'); }
+                    else if (attacker.streak === 2) showBanner('DOUBLE KILL!');
+                    else if (attacker.streak === 3) showBanner('TRIPLE KILL!');
+                    else if (attacker.streak >= 4) showBanner('HUYỀN THOẠI!');
+                }
+                playSound(180, 'sawtooth', 0.25, 0.06);
+            }
+        }
+    }
+
+    function gainXp(hero, amount) {
+        if (!hero || hero.lvl >= 15) return;
+        hero.xp += amount;
+        while (hero.xp >= hero.xpNext && hero.lvl < 15) {
+            hero.xp -= hero.xpNext; hero.lvl++; hero.xpNext = Math.round(hero.xpNext * 1.25);
+            hero.maxHp += 95; hero.hp = Math.min(hero.maxHp, hero.hp + 120);
+            hero.atk += 8; hero.armor += 2;
+            if (hero.isPlayer) {
+                addPopup(hero.x, hero.y - 42, `CẤP ${hero.lvl}!`, '#fde047', 'crit');
+                playSound(580, 'triangle', 0.16, 0.05);
+            }
+        }
+    }
+
+    function getAimAngle(hero) {
+        if (hero.isPlayer) {
+            const near = findNearestEnemy(hero, 380);
+            if (!mouseMoved && near) return angleTo(hero, near);
+            return Math.atan2(mouseWorld.y - hero.y, mouseWorld.x - hero.x);
+        }
+        return hero.facing;
+    }
+
+    // ==================== HERO-SPECIFIC SKILL ANIMATIONS ====================
+    function castSkill(hero, slot) {
+        if (!hero || !hero.alive || hero.cd[slot] > 0) return;
+        const cdr = hero.buffs.blue > 0 ? 0.72 : 1;
+        hero.recallTimer = 0;
+
+        const aim = getAimAngle(hero);
+        if (slot !== 'B') hero.facing = aim;
+
+        // ---- F: TỐC BIẾN ----
+        if (slot === 'F') {
+            hero.cd.F = hero.maxCd.F;
+            const ox = hero.x, oy = hero.y;
+            const nx = clamp(hero.x + Math.cos(aim) * 185, 50, MAP_W - 50);
+            const ny = clamp(hero.y + Math.sin(aim) * 185, 50, MAP_H - 50);
+            hero.x = nx; hero.y = ny;
+            skillEffects.push({ kind: 'beam', x1: ox, y1: oy, x2: nx, y2: ny, color: '#fde047', life: 0.28, maxLife: 0.28 });
+            addSlash(ox, oy, 0, 38, '#fde047', 0.26, { ring: true, lineWidth: 5 });
+            addSparks(ox, oy, '#fef08a', 14, 150);
+            addSparks(nx, ny, '#fde047', 16, 170);
+            playSound(740, 'sine', 0.14, 0.05);
+            return;
+        }
+
+        // ---- B: BIẾN VỀ ----
+        if (slot === 'B') {
+            hero.recallTimer = 3.0; hero.cd.B = 2;
+            playSound(400, 'sine', 0.2, 0.04);
+            return;
+        }
+
+        const mpCost = slot === 'E' ? 85 : 32;
+        if (hero.mp < mpCost) return;
+        hero.mp -= mpCost;
+        hero.cd[slot] = Math.max(0.5, hero.maxCd[slot] * cdr);
+        hero.atkAnim = 1;
+
+        const key = hero.heroKey;
+
+        // ==================== ARTHUR (ĐẤU SĨ) ====================
+        if (key === 'warrior') {
+            if (slot === 'Q') {
+                hero.qBoostTimer = 2.6;
+                hero.dashTimer = 0.2; hero.dashVx = Math.cos(aim) * 440; hero.dashVy = Math.sin(aim) * 440;
+                addAfterimage(hero, 'rgba(253,224,71,0.58)');
+                addSlash(hero.x, hero.y, aim, 108, '#fde047', 0.3, { arcSpan: 1.15, lineWidth: 12 });
+                addSlash(hero.x, hero.y, aim, 92, '#ffffff', 0.22, { arcSpan: 0.9, lineWidth: 4 });
+                entities.forEach(e => {
+                    if (e.alive && e.team !== hero.team && dist(hero, e) < 135) dealDamage(hero, e, hero.atk * 1.5, false, true);
+                });
+                playSound(410, 'triangle', 0.14, 0.06);
+            } else if (slot === 'W') {
+                hero.wOrbitTimer = 3.6; hero.wOrbitTick = 0;
+                addSlash(hero.x, hero.y, 0, 118, '#f59e0b', 0.35, { ring: true, lineWidth: 4 });
+                playSound(520, 'sine', 0.18, 0.05);
+            } else if (slot === 'E') {
+                const tx = clamp(hero.x + Math.cos(aim) * 125, 60, MAP_W - 60);
+                const ty = clamp(hero.y + Math.sin(aim) * 125, 60, MAP_H - 60);
+                skillEffects.push({
+                    kind: 'arthurUlt', hero, sx: hero.x, sy: hero.y, tx, ty,
+                    t: 0, dur: 0.42, slammed: false
+                });
+                hero.vz = 320;
+                playSound(240, 'sawtooth', 0.3, 0.07);
+            }
+
+        // ==================== VALHEIN (XẠ THỦ) ====================
+        } else if (key === 'marksman') {
+            if (slot === 'Q') {
+                [-0.22, 0, 0.22].forEach(off => {
+                    projectiles.push({
+                        kind: 'dart', x: hero.x, y: hero.y,
+                        vx: Math.cos(aim + off) * 620, vy: Math.sin(aim + off) * 620,
+                        team: hero.team, owner: hero, dmg: hero.atk * 1.2,
+                        color: '#38bdf8', isMagic: false, r: 8, life: 0.72, trail: []
+                    });
+                });
+                addSparks(hero.x + Math.cos(aim) * 20, hero.y + Math.sin(aim) * 20, '#bae6fd', 10, 130);
+                playSound(580, 'triangle', 0.12, 0.05);
+            } else if (slot === 'W') {
+                projectiles.push({
+                    kind: 'goldDart', x: hero.x, y: hero.y,
+                    vx: Math.cos(aim) * 580, vy: Math.sin(aim) * 580,
+                    team: hero.team, owner: hero, dmg: hero.atk * 1.55,
+                    color: '#fde047', isMagic: true, stun: 1.2, r: 12, life: 0.85, trail: []
+                });
+                addSparks(hero.x + Math.cos(aim) * 22, hero.y + Math.sin(aim) * 22, '#fde047', 12, 140);
+                playSound(640, 'sine', 0.16, 0.06);
+            } else if (slot === 'E') {
+                skillEffects.push({ kind: 'valheinUlt', hero, aim, t: 0, fired: false });
+                playSound(320, 'triangle', 0.2, 0.06);
+            }
+
+        // ==================== KRIXIE (PHÁP SƯ) ====================
+        } else if (key === 'mage') {
+            if (slot === 'Q') {
+                projectiles.push({
+                    kind: 'butterfly', x: hero.x, y: hero.y,
+                    vx: Math.cos(aim) * 480, vy: Math.sin(aim) * 480,
+                    team: hero.team, owner: hero, dmg: hero.atk * 1.45,
+                    color: '#2dd4bf', isMagic: true, r: 16, life: 1.45, maxLife: 1.45,
+                    returning: false, hitIds: new Set(), trail: []
+                });
+                playSound(540, 'sine', 0.16, 0.05);
+            } else if (slot === 'W') {
+                const near = findNearestEnemy(hero, 320);
+                const tx = near ? near.x : clamp(hero.x + Math.cos(aim) * 180, 60, MAP_W - 60);
+                const ty = near ? near.y : clamp(hero.y + Math.sin(aim) * 180, 60, MAP_H - 60);
+                skillEffects.push({ kind: 'krixieW', hero, x: tx, y: ty, t: 0, popped: false });
+                playSound(460, 'sine', 0.2, 0.05);
+            } else if (slot === 'E') {
+                skillEffects.push({ kind: 'krixieUlt', hero, t: 0, count: 0, nextTick: 0.1 });
+                playSound(380, 'triangle', 0.3, 0.07);
+            }
+
+        // ==================== NAKROTH (SÁT THỦ) ====================
+        } else if (key === 'assassin') {
+            if (slot === 'Q') {
+                const ox = hero.x, oy = hero.y;
+                hero.dashTimer = 0.22; hero.dashVx = Math.cos(aim) * 680; hero.dashVy = Math.sin(aim) * 680;
+                hero.dashTrailTimer = 0;
+                const ex = clamp(ox + Math.cos(aim) * 155, 50, MAP_W - 50);
+                const ey = clamp(oy + Math.sin(aim) * 155, 50, MAP_H - 50);
+                skillEffects.push({ kind: 'beam', x1: ox, y1: oy, x2: ex, y2: ey, color: '#c084fc', life: 0.32, maxLife: 0.32 });
+                addSparks(ox, oy, '#cbd5e1', 8, 90);
+                entities.forEach(e => {
+                    if (e.alive && e.team !== hero.team && dist(hero, e) < 160) {
+                        dealDamage(hero, e, hero.atk * 1.4, false, true);
+                        e.vz = 195;
+                    }
+                });
+                playSound(620, 'sawtooth', 0.12, 0.05);
+            } else if (slot === 'W') {
+                hero.dashTimer = 0.18; hero.dashVx = Math.cos(aim) * 560; hero.dashVy = Math.sin(aim) * 560;
+                addAfterimage(hero, 'rgba(56,189,248,0.65)');
+                addSlash(hero.x + Math.cos(aim) * 35, hero.y + Math.sin(aim) * 35, aim, 95, '#38bdf8', 0.3, { cross: true, lineWidth: 10 });
+                entities.forEach(e => {
+                    if (e.alive && e.team !== hero.team && dist(hero, e) < 140) dealDamage(hero, e, hero.atk * 1.75, false, true);
+                });
+                playSound(500, 'triangle', 0.14, 0.06);
+            } else if (slot === 'E') {
+                skillEffects.push({ kind: 'nakrothUlt', hero, t: 0, phase: 0 });
+                playSound(260, 'sawtooth', 0.3, 0.07);
+            }
+        }
+    }
+
+    function basicAttack(hero, target) {
+        if (!hero || !target || !hero.alive || !target.alive || hero.atkTimer > 0) return;
+        hero.facing = angleTo(hero, target);
+        hero.atkTimer = hero.heroKey === 'marksman' ? 0.42 : (hero.heroKey === 'assassin' ? 0.45 : 0.55);
+        hero.atkAnim = 1;
+        hero.comboFlip *= -1;
+        hero.recallTimer = 0;
+
+        if (hero.range > 120) {
+            const a = angleTo(hero, target);
+            projectiles.push({
+                kind: hero.heroKey === 'mage' ? 'orb' : 'dart',
+                x: hero.x, y: hero.y, vx: Math.cos(a) * 600, vy: Math.sin(a) * 600,
+                team: hero.team, owner: hero, dmg: hero.atk,
+                color: hero.heroKey === 'mage' ? '#2dd4bf' : '#fef08a',
+                isMagic: hero.heroKey === 'mage', r: 6, life: 0.72, trail: []
+            });
+        } else {
+            const col = hero.heroKey === 'warrior' ? '#fde047' : (hero.comboFlip > 0 ? '#38bdf8' : '#c084fc');
+            addSlash(hero.x, hero.y, hero.facing + hero.comboFlip * 0.25, 68, col, 0.22, { arcSpan: 0.95, lineWidth: 8 });
+            addSlash(hero.x, hero.y, hero.facing + hero.comboFlip * 0.25, 58, '#ffffff', 0.16, { arcSpan: 0.7, lineWidth: 3 });
+            dealDamage(hero, target, hero.atk, false, Math.random() < 0.22);
+        }
+        playSound(hero.range > 120 ? 540 : 280, 'triangle', 0.07, 0.03);
+    }
+
+    function endMatch(victory) {
+        gameActive = false;
+        if (gameLoopId) { cancelAnimationFrame(gameLoopId); gameLoopId = null; }
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('endScreen').classList.remove('hidden');
+        const t = document.getElementById('endTitle');
+        t.textContent = victory ? 'CHIẾN THẮNG!' : 'THẤT BẠI!';
+        t.style.color = victory ? '#fde047' : '#f87171';
+        document.getElementById('endStats').textContent = `Tỉ số: ${scoreBlue} - ${scoreRed}  |  KDA: ${player.kills}/${player.deaths}/${player.assists}  |  Vàng: ${player.gold}`;
+    }
+
+    // ==================== UPDATE LOOP ====================
+    function updateGame(dt) {
+        if (hitstopTimer > 0) { hitstopTimer -= dt; return; }
+        matchTime += dt;
+        animTime += dt;
+        if (shakeTimer > 0) shakeTimer -= dt;
+        if (bannerTimer > 0) {
+            bannerTimer -= dt;
+            if (bannerTimer <= 0) document.getElementById('banner').classList.remove('show');
+        }
+
+        if (!caesarSpawned && matchTime >= 45) {
+            caesarSpawned = true;
+            entities.push(createMonster('caesar', MAP_W / 2, MAP_H / 2));
+            showBanner('TÀ THẦN CAESAR ĐÃ XUẤT HIỆN!', 3.2);
+            playSound(160, 'sawtooth', 0.4, 0.08);
+        }
+
+        minionWaveTimer -= dt;
+        if (minionWaveTimer <= 0) { minionWaveTimer = 14; spawnMinionWave(); }
+
+        for (const e of entities) {
+            if (!e.alive) {
+                if (e.type === 'hero' || e.type === 'monster') {
+                    e.respawnTimer -= dt;
+                    if (e.respawnTimer <= 0) {
+                        e.alive = true; e.hp = e.maxHp; e.z = 0; e.vz = 0; e.stunTimer = 0;
+                        if (e.type === 'hero') {
+                            e.mp = e.maxMp;
+                            e.x = e.team === 'blue' ? 230 : MAP_W - 230;
+                            e.y = e.team === 'blue' ? MAP_H - 210 : 210;
+                        } else { e.x = e.homeX; e.y = e.homeY; }
+                    }
+                }
+                continue;
+            }
+
+            // Z-axis gravity physics
+            if (e.z > 0 || e.vz > 0) {
+                e.z += e.vz * dt;
+                e.vz -= 920 * dt;
+                if (e.z <= 0) { e.z = 0; e.vz = 0; }
+            }
+
+            if (e.atkTimer > 0) e.atkTimer -= dt;
+            if (e.atkAnim > 0) e.atkAnim = Math.max(0, e.atkAnim - dt * 3.8);
+            if (e.stunTimer > 0) { e.stunTimer = Math.max(0, e.stunTimer - dt); continue; }
+
+            if (e.type === 'hero') {
+                if (e.buffs.blue > 0) { e.buffs.blue -= dt; e.mp = Math.min(e.maxMp, e.mp + 22 * dt); }
+                if (e.buffs.red > 0) e.buffs.red -= dt;
+                if (e.buffs.caesar > 0) e.buffs.caesar -= dt;
+                if (e.qBoostTimer > 0) e.qBoostTimer -= dt;
+                if (e.wOrbitTimer > 0) {
+                    e.wOrbitTimer -= dt;
+                    e.wOrbitTick -= dt;
+                    if (e.wOrbitTick <= 0) {
+                        e.wOrbitTick = 0.45;
+                        entities.forEach(foe => {
+                            if (foe.alive && foe.team !== e.team && dist(e, foe) < 122) dealDamage(e, foe, e.atk * 0.55, true);
+                        });
+                    }
+                }
+
+                e.mp = Math.min(e.maxMp, e.mp + 8 * dt);
+                Object.keys(e.cd).forEach(k => { if (e.cd[k] > 0) e.cd[k] = Math.max(0, e.cd[k] - dt); });
+
+                const base = e.team === 'blue' ? { x: 190, y: MAP_H - 170 } : { x: MAP_W - 190, y: 170 };
+                if (dist(e, base) < 155) {
+                    e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.22 * dt);
+                    e.mp = Math.min(e.maxMp, e.mp + e.maxMp * 0.25 * dt);
+                }
+
+                if (e.recallTimer > 0) {
+                    e.recallTimer -= dt;
+                    if (Math.random() < 0.45) {
+                        particles.push({ x: e.x + (Math.random() - 0.5) * 40, y: e.y + 10, vx: 0, vy: -90 - Math.random() * 60, r: 2.5, color: '#38bdf8', life: 0.45, maxLife: 0.45 });
+                    }
+                    if (e.recallTimer <= 0) {
+                        addDecal('ring', e.x, e.y, 44, '#38bdf8', 0.9);
+                        e.x = base.x + (e.team === 'blue' ? 50 : -50);
+                        e.y = base.y + (e.team === 'blue' ? -40 : 40);
+                        addDecal('ring', e.x, e.y, 48, '#38bdf8', 1.1);
+                        addSparks(e.x, e.y, '#38bdf8', 18);
+                    }
+                }
+
+                const curSpeed = e.speed * (e.qBoostTimer > 0 ? 1.28 : 1);
+                if (e.dashTimer > 0) {
+                    e.dashTimer -= dt;
+                    e.dashTrailTimer -= dt;
+                    if (e.dashTrailTimer <= 0) {
+                        e.dashTrailTimer = 0.045;
+                        addAfterimage(e, e.heroKey === 'assassin' ? 'rgba(192,132,252,0.58)' : 'rgba(253,224,71,0.5)');
+                    }
+                    e.x = clamp(e.x + e.dashVx * dt, 40, MAP_W - 40);
+                    e.y = clamp(e.y + e.dashVy * dt, 40, MAP_H - 40);
+                } else if (e.isPlayer) {
+                    let mx = 0, my = 0;
+                    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+                    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+                    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+                    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+                    if (mx !== 0 || my !== 0) {
+                        moveTarget = null; e.recallTimer = 0;
+                        const len = Math.hypot(mx, my);
+                        e.x = clamp(e.x + (mx / len) * curSpeed * dt, 40, MAP_W - 40);
+                        e.y = clamp(e.y + (my / len) * curSpeed * dt, 40, MAP_H - 40);
+                        e.facing = Math.atan2(my, mx);
+                    } else if (moveTarget) {
+                        const d = dist(e, moveTarget);
+                        if (d > 8) {
+                            const a = angleTo(e, moveTarget);
+                            e.x = clamp(e.x + Math.cos(a) * curSpeed * dt, 40, MAP_W - 40);
+                            e.y = clamp(e.y + Math.sin(a) * curSpeed * dt, 40, MAP_H - 40);
+                            e.facing = a;
+                        } else moveTarget = null;
+                    }
+                    if (keys['Space']) {
+                        const t = findNearestEnemy(e, e.range + 65);
+                        if (t) basicAttack(e, t);
+                    }
+                } else {
+                    const lowHp = e.hp < e.maxHp * 0.28;
+                    const enemyTower = entities.find(t => t.alive && (t.type === 'tower' || t.type === 'nexus') && t.team !== e.team && dist(e, t) < t.range + 30);
+                    const allyMinionNearTower = enemyTower ? entities.some(m => m.alive && m.type === 'minion' && m.team === e.team && dist(m, enemyTower) < enemyTower.range) : true;
+                    const enemy = findNearestEnemy(e, 380);
+                    if (lowHp || (enemyTower && !allyMinionNearTower)) {
+                        const a = angleTo(e, base);
+                        e.x = clamp(e.x + Math.cos(a) * curSpeed * dt, 40, MAP_W - 40);
+                        e.y = clamp(e.y + Math.sin(a) * curSpeed * dt, 40, MAP_H - 40);
+                        e.facing = a;
+                    } else if (enemy) {
+                        const d = dist(e, enemy);
+                        e.facing = angleTo(e, enemy);
+                        if (d <= e.range) {
+                            basicAttack(e, enemy);
+                            if (e.cd.Q <= 0 && enemy.type === 'hero') castSkill(e, 'Q');
+                            if (e.cd.E <= 0 && enemy.type === 'hero' && enemy.hp < enemy.maxHp * 0.7) castSkill(e, 'E');
+                        } else {
+                            e.x = clamp(e.x + Math.cos(e.facing) * curSpeed * 0.9 * dt, 40, MAP_W - 40);
+                            e.y = clamp(e.y + Math.sin(e.facing) * curSpeed * 0.9 * dt, 40, MAP_H - 40);
+                        }
+                    } else {
+                        const mid = { x: MAP_W / 2, y: MAP_H / 2 };
+                        if (dist(e, mid) > 95) {
+                            const a = angleTo(e, mid);
+                            e.x += Math.cos(a) * curSpeed * 0.85 * dt;
+                            e.y += Math.sin(a) * curSpeed * 0.85 * dt;
+                            e.facing = a;
+                        }
+                    }
+                }
+            } else if (e.type === 'minion') {
+                const target = findNearestEnemy(e, 260);
+                if (target) {
+                    const d = dist(e, target);
+                    if (d <= e.range) {
+                        if (e.atkTimer <= 0) { e.atkTimer = 0.95; dealDamage(e, target, e.atk); }
+                    } else {
+                        const a = angleTo(e, target);
+                        e.x += Math.cos(a) * e.speed * dt; e.y += Math.sin(a) * e.speed * dt;
+                    }
+                } else {
+                    const goal = e.team === 'blue' ? { x: MAP_W - 220, y: 200 } : { x: 220, y: MAP_H - 200 };
+                    const a = angleTo(e, goal);
+                    e.x += Math.cos(a) * e.speed * dt; e.y += Math.sin(a) * e.speed * dt;
+                }
+            } else if (e.type === 'tower' || e.type === 'nexus') {
+                e.target = findNearestEnemy(e, e.range);
+                if (e.target && e.atkTimer <= 0) {
+                    e.atkTimer = 1.05;
+                    const a = angleTo(e, e.target);
+                    projectiles.push({
+                        kind: 'orb', x: e.x, y: e.y - 26, vx: Math.cos(a) * 460, vy: Math.sin(a) * 460,
+                        team: e.team, owner: e, dmg: e.atk,
+                        color: e.team === 'blue' ? '#38bdf8' : '#f87171', isMagic: false, r: 8, life: 0.9, trail: []
+                    });
+                }
+            } else if (e.type === 'monster') {
+                if (e.hp < e.maxHp) {
+                    const foe = entities.find(h => h.alive && h.type === 'hero' && dist(e, h) < 220);
+                    if (foe && dist(e, foe) <= e.range && e.atkTimer <= 0) {
+                        e.atkTimer = 1.1; dealDamage(e, foe, e.atk);
+                    }
+                }
+            }
+        }
+
+        entities = entities.filter(e => e.type !== 'minion' || e.alive);
+
+        // Update active multi-stage skill effects
+        for (const fx of skillEffects) {
+            fx.t = (fx.t || 0) + dt;
+            if (fx.life !== undefined) fx.life -= dt;
+
+            if (fx.kind === 'arthurUlt' && fx.hero) {
+                const p = clamp(fx.t / fx.dur, 0, 1);
+                fx.hero.x = fx.sx + (fx.tx - fx.sx) * p;
+                fx.hero.y = fx.sy + (fx.ty - fx.sy) * p;
+                if (p >= 1 && !fx.slammed) {
+                    fx.slammed = true;
+                    fx.life = 0.65;
+                    fx.maxLife = 0.65;
+                    addDecal('crater', fx.tx, fx.ty, 108, '#fde047', 4.5);
+                    addSlash(fx.tx, fx.ty, 0, 130, '#fde047', 0.42, { ring: true, lineWidth: 8 });
+                    addSlash(fx.tx, fx.ty, 0, 175, '#f59e0b', 0.5, { ring: true, lineWidth: 4 });
+                    addSparks(fx.tx, fx.ty, '#fef08a', 26, 220);
+                    triggerHitstop(0.04, 11);
+                    entities.forEach(e => {
+                        if (e.alive && e.team !== fx.hero.team && dist(fx.hero, e) < 155) {
+                            dealDamage(fx.hero, e, fx.hero.atk * 2.45, true, true);
+                            e.stunTimer = Math.max(e.stunTimer || 0, 1.3);
+                        }
+                    });
+                }
+            } else if (fx.kind === 'valheinUlt' && fx.hero) {
+                if (!fx.fired && fx.t >= 0.12) {
+                    fx.fired = true; fx.life = 0.05;
+                    for (let i = -3; i <= 3; i++) {
+                        const a = fx.aim + i * 0.11;
+                        projectiles.push({
+                            kind: 'goldBolt', x: fx.hero.x, y: fx.hero.y,
+                            vx: Math.cos(a) * 690, vy: Math.sin(a) * 690,
+                            team: fx.hero.team, owner: fx.hero, dmg: fx.hero.atk * 0.95,
+                            color: '#fef08a', isMagic: true, r: 9, life: 0.6, trail: []
+                        });
+                    }
+                    addSparks(fx.hero.x + Math.cos(fx.aim) * 24, fx.hero.y + Math.sin(fx.aim) * 24, '#fef08a', 18, 190);
+                    triggerHitstop(0.025, 6);
+                }
+            } else if (fx.kind === 'krixieW' && fx.hero) {
+                if (!fx.popped && fx.t >= 0.22) {
+                    fx.popped = true; fx.life = 0.55; fx.maxLife = 0.55;
+                    addSparks(fx.x, fx.y, '#5eead4', 20, 160);
+                    entities.forEach(e => {
+                        if (e.alive && e.team !== fx.hero.team && dist({ x: fx.x, y: fx.y }, e) < 118) {
+                            dealDamage(fx.hero, e, fx.hero.atk * 1.45, true, true);
+                            e.vz = 310;
+                            e.stunTimer = Math.max(e.stunTimer || 0, 0.8);
+                        }
+                    });
+                }
+            } else if (fx.kind === 'krixieUlt' && fx.hero) {
+                if (fx.t >= fx.nextTick && fx.count < 5) {
+                    fx.count++;
+                    fx.nextTick += 0.26;
+                    const near = findNearestEnemy(fx.hero, 280);
+                    const tx = near ? near.x + (Math.random() - 0.5) * 40 : fx.hero.x + (Math.random() - 0.5) * 220;
+                    const ty = near ? near.y + (Math.random() - 0.5) * 40 : fx.hero.y + (Math.random() - 0.5) * 220;
+                    skillEffects.push({ kind: 'meteor', hero: fx.hero, tx, ty, t: 0, dur: 0.36, hit: false });
+                }
+                if (fx.count >= 5 && fx.t > 1.5) fx.life = 0;
+            } else if (fx.kind === 'meteor' && fx.hero) {
+                if (fx.t >= fx.dur && !fx.hit) {
+                    fx.hit = true; fx.life = 0.25;
+                    addDecal('ring', fx.tx, fx.ty, 58, '#c084fc', 1.4);
+                    addSlash(fx.tx, fx.ty, 0, 68, '#2dd4bf', 0.32, { ring: true, lineWidth: 5 });
+                    addSparks(fx.tx, fx.ty, '#e879f9', 16, 180);
+                    entities.forEach(e => {
+                        if (e.alive && e.team !== fx.hero.team && dist({ x: fx.tx, y: fx.ty }, e) < 88) {
+                            dealDamage(fx.hero, e, fx.hero.atk * 1.15, true, true);
+                        }
+                    });
+                }
+            } else if (fx.kind === 'nakrothUlt' && fx.hero) {
+                const targetPhase = Math.floor(fx.t / 0.14);
+                if (targetPhase > fx.phase && fx.phase < 5) {
+                    fx.phase++;
+                    const ang = fx.hero.facing + (fx.phase * 1.25);
+                    const col = fx.phase % 2 === 0 ? '#38bdf8' : '#c084fc';
+                    addSlash(fx.hero.x, fx.hero.y, ang, 118, col, 0.26, { arcSpan: 1.45, lineWidth: 11 });
+                    entities.forEach(e => {
+                        if (e.alive && e.team !== fx.hero.team && dist(fx.hero, e) < 138) {
+                            dealDamage(fx.hero, e, fx.hero.atk * 0.72, false, fx.phase === 5);
+                        }
+                    });
+                    if (fx.phase === 5) {
+                        addSlash(fx.hero.x, fx.hero.y, fx.hero.facing, 155, '#c084fc', 0.42, { cross: true, lineWidth: 14 });
+                        addSlash(fx.hero.x, fx.hero.y, 0, 145, '#38bdf8', 0.38, { ring: true, lineWidth: 6 });
+                        triggerHitstop(0.038, 10);
+                        fx.life = 0;
+                    }
+                }
+            }
+        }
+        skillEffects = skillEffects.filter(fx => fx.life === undefined || fx.life > 0);
+
+        // Update projectiles with ribbon trails
+        for (const p of projectiles) {
+            p.trail.push({ x: p.x, y: p.y });
+            if (p.trail.length > 10) p.trail.shift();
+
+            if (p.kind === 'butterfly') {
+                p.life -= dt;
+                if (p.life < p.maxLife * 0.52) p.returning = true;
+                if (p.returning && p.owner && p.owner.alive) {
+                    const a = angleTo(p, p.owner);
+                    p.vx = Math.cos(a) * 560; p.vy = Math.sin(a) * 560;
+                    if (dist(p, p.owner) < 26) { p.life = 0; continue; }
+                }
+                if (Math.random() < 0.65) {
+                    particles.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 40, r: 2.2, color: Math.random() < 0.5 ? '#5eead4' : '#f472b6', life: 0.3, maxLife: 0.3 });
+                }
+                p.x += p.vx * dt; p.y += p.vy * dt;
+                entities.forEach(e => {
+                    if (e.alive && e.team !== p.team && e.team !== 'neutral' && dist(p, e) < e.radius + p.r) {
+                        const key = e.name + (e.x | 0);
+                        if (!p.hitIds.has(key)) {
+                            p.hitIds.add(key);
+                            dealDamage(p.owner, e, p.dmg, true, true);
+                        }
+                    }
+                });
+            } else {
+                p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+                for (const e of entities) {
+                    if (!e.alive || e.team === p.team || e.team === 'neutral') continue;
+                    if (dist(p, e) < e.radius + p.r) {
+                        dealDamage(p.owner, e, p.dmg, p.isMagic, !!p.stun);
+                        if (p.stun) e.stunTimer = Math.max(e.stunTimer || 0, p.stun);
+                        p.life = 0; break;
+                    }
+                }
+            }
+        }
+        projectiles = projectiles.filter(p => p.life > 0);
+
+        slashes.forEach(s => s.life -= dt); slashes = slashes.filter(s => s.life > 0);
+        groundDecals.forEach(d => d.life -= dt); groundDecals = groundDecals.filter(d => d.life > 0);
+        afterimages.forEach(a => a.life -= dt); afterimages = afterimages.filter(a => a.life > 0);
+        particles.forEach(pt => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; });
+        particles = particles.filter(pt => pt.life > 0);
+        popups.forEach(d => { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 180 * dt; d.life -= dt; });
+        popups = popups.filter(d => d.life > 0);
+
+        if (player) {
+            const tx = clamp(player.x - viewW / 2, 0, Math.max(0, MAP_W - viewW));
+            const ty = clamp(player.y - viewH / 2, 0, Math.max(0, MAP_H - viewH));
+            camera.x += (tx - camera.x) * Math.min(1, dt * 8);
+            camera.y += (ty - camera.y) * Math.min(1, dt * 8);
+        }
+
+        updateHud();
+    }
+
+    function updateHud() {
+        if (!player) return;
+        document.getElementById('scoreBlue').textContent = scoreBlue;
+        document.getElementById('scoreRed').textContent = scoreRed;
+        document.getElementById('matchClock').textContent = `${String(Math.floor(matchTime / 60)).padStart(2, '0')}:${String(Math.floor(matchTime % 60)).padStart(2, '0')}`;
+        document.getElementById('kdaText').textContent = `${player.kills}/${player.deaths}/${player.assists}`;
+        document.getElementById('goldText').textContent = player.gold;
+        document.getElementById('shopGold').textContent = `${player.gold}g`;
+        document.getElementById('lvlText').textContent = player.lvl;
+        document.getElementById('hpBar').style.width = `${clamp((player.hp / player.maxHp) * 100, 0, 100)}%`;
+        document.getElementById('mpBar').style.width = `${clamp((player.mp / player.maxMp) * 100, 0, 100)}%`;
+        document.getElementById('xpBar').style.width = `${clamp((player.xp / player.xpNext) * 100, 0, 100)}%`;
+        document.getElementById('caesarTimer').textContent = caesarSpawned ? 'ĐÃ RA' : `${Math.max(0, Math.ceil(45 - matchTime))}s`;
+
+        ['Q','W','E','F','B'].forEach(k => {
+            const left = player.cd[k];
+            const max = player.maxCd[k];
+            const pct = max > 0 ? clamp(left / max, 0, 1) * 360 : 0;
+            const sw = document.getElementById('cd' + k);
+            const tx = document.getElementById('cdt' + k);
+            if (sw) sw.style.background = left > 0 ? `conic-gradient(rgba(0,0,0,0.74) ${pct}deg, transparent 0deg)` : 'none';
+            if (tx) tx.textContent = left > 0 ? Math.ceil(left) : '';
+        });
+
+        document.querySelectorAll('.item-btn').forEach(btn => {
+            const item = SHOP_ITEMS.find(i => i.id === btn.dataset.id);
+            if (!item) return;
+            const owned = ownedItems.has(item.id);
+            btn.classList.toggle('owned', owned);
+            btn.classList.toggle('can-buy', !owned && player.gold >= item.cost);
+        });
+    }
+
+    // ==================== RENDER LOOP ====================
+    function renderGame() {
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#0e1e16';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        const sx = shakeTimer > 0 ? (Math.random() - 0.5) * shakePower * 2 : 0;
+        const sy = shakeTimer > 0 ? (Math.random() - 0.5) * shakePower * 2 : 0;
+        ctx.translate(-camera.x + sx, -camera.y + sy);
+
+        if (grassPattern) { ctx.fillStyle = grassPattern; ctx.fillRect(0, 0, MAP_W, MAP_H); }
+        flowers.forEach(f => { ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, 2.2, 0, Math.PI * 2); ctx.fill(); });
+
+        // River + caustics
+        ctx.strokeStyle = '#154659'; ctx.lineWidth = 172;
+        ctx.beginPath(); ctx.moveTo(MAP_W * 0.16, 0); ctx.lineTo(MAP_W * 0.84, MAP_H); ctx.stroke();
+        ctx.strokeStyle = 'rgba(34, 114, 140, 0.65)'; ctx.lineWidth = 126;
+        ctx.beginPath(); ctx.moveTo(MAP_W * 0.16, 0); ctx.lineTo(MAP_W * 0.84, MAP_H); ctx.stroke();
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.25)'; ctx.lineWidth = 3;
+        for (let i = 0; i < 16; i++) {
+            const p = (i / 16 + (animTime * 0.03) % (1 / 16));
+            const wx = MAP_W * 0.16 + p * MAP_W * 0.68, wy = p * MAP_H;
+            ctx.beginPath(); ctx.moveTo(wx - 40, wy - 8); ctx.quadraticCurveTo(wx, wy + 6 * Math.sin(animTime * 3 + i), wx + 40, wy + 8); ctx.stroke();
+        }
+
+        // Cobblestone mid-lane
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#1c2420'; ctx.lineWidth = 198;
+        ctx.beginPath(); ctx.moveTo(210, MAP_H - 200); ctx.lineTo(MAP_W - 210, 200); ctx.stroke();
+        ctx.strokeStyle = stonePattern || '#3b444d'; ctx.lineWidth = 168;
+        ctx.beginPath(); ctx.moveTo(210, MAP_H - 200); ctx.lineTo(MAP_W - 210, 200); ctx.stroke();
+
+        // Bases
+        ctx.fillStyle = 'rgba(56,189,248,0.16)'; ctx.beginPath(); ctx.arc(190, MAP_H - 170, 148, 0, Math.PI * 2); ctx.fill();
+        ctx.save();
+        ctx.font = '900 18px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.32)';
+        ctx.fillText('IT26M', 190, MAP_H - 96);
+        ctx.restore();
+        ctx.fillStyle = 'rgba(248,113,113,0.16)'; ctx.beginPath(); ctx.arc(MAP_W - 190, 170, 148, 0, Math.PI * 2); ctx.fill();
+
+        // Ground Decals
+        groundDecals.forEach(d => {
+            ctx.save();
+            ctx.globalAlpha = clamp(d.life / d.maxLife, 0, 1);
+            ctx.translate(d.x, d.y);
+            if (d.kind === 'crater') {
+                ctx.fillStyle = 'rgba(15, 10, 5, 0.55)';
+                ctx.beginPath(); ctx.ellipse(0, 0, safeR(d.r), safeR(d.r * 0.58), 0, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = d.color; ctx.lineWidth = 3;
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * d.r * 0.9, Math.sin(a) * d.r * 0.52); ctx.stroke();
+                }
+            } else {
+                ctx.strokeStyle = d.color; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.ellipse(0, 0, safeR(d.r), safeR(d.r * 0.58), 0, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.restore();
+        });
+
+        // Skill Hover Range Preview Ring
+        if (hoveredSkill && player && player.alive) {
+            const cfg = HERO_CONFIGS[player.heroKey];
+            const rng = hoveredSkill === 'F' ? 185 : (cfg?.skillRange?.[hoveredSkill] || 0);
+            if (rng > 0) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.6)';
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.08)';
+                ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+                ctx.beginPath(); ctx.arc(player.x, player.y, safeR(rng), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // Bushes
+        bushes.forEach(b => {
+            ctx.fillStyle = 'rgba(15, 45, 24, 0.72)';
+            ctx.beginPath(); ctx.arc(b.x, b.y, safeR(b.r), 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#2e6b3f'; ctx.lineWidth = 2; ctx.stroke();
+        });
+
+        // Glowing Lanterns
+        lanterns.forEach(l => {
+            const g = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, 38);
+            g.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+            g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(l.x, l.y, 38, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(l.x, l.y, 4, 0, Math.PI * 2); ctx.fill();
+        });
+
+        if (moveTarget) {
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(moveTarget.x, moveTarget.y, safeR(10 + Math.sin(animTime * 12) * 3), 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // Dash Afterimage Ghosts
+        afterimages.forEach(a => {
+            ctx.save();
+            ctx.globalAlpha = clamp(a.life / a.maxLife, 0, 1) * 0.6;
+            ctx.translate(a.x, a.y);
+            drawHeroModel(ctx, a.heroKey, a.team, animTime, true, 0.5, a.facing, 1, null, a.z, a.color);
+            ctx.restore();
+        });
+
+        // Entities sorted by Y
+        const sorted = [...entities].filter(e => e.alive).sort((a, b) => a.y - b.y);
+        for (const e of sorted) {
+            if (e.type === 'tower' || e.type === 'nexus') {
+                if (e.target && e.target.alive) {
+                    ctx.strokeStyle = e.team === 'blue' ? 'rgba(56,189,248,0.45)' : 'rgba(248,113,113,0.55)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(e.x, e.y - 26); ctx.lineTo(e.target.x, e.target.y); ctx.stroke();
+                }
+                ctx.fillStyle = 'rgba(0,0,0,0.52)';
+                ctx.beginPath(); ctx.ellipse(e.x, e.y + 16, safeR(e.radius * 1.1), safeR(e.radius * 0.48), 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = e.team === 'blue' ? '#1e3a5f' : '#5f1e24';
+                ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.roundRect(e.x - e.radius * 0.65, e.y - 34, e.radius * 1.3, 48, 8); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = e.team === 'blue' ? '#38bdf8' : '#f87171';
+                ctx.beginPath(); ctx.arc(e.x, e.y - 38 + Math.sin(animTime * 4) * 3, safeR(e.type === 'nexus' ? 16 : 11), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            } else if (e.type === 'minion') {
+                ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 10, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = e.team === 'blue' ? '#38bdf8' : '#f87171'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(e.x, e.y - (e.z || 0), safeR(e.radius), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            } else if (e.type === 'monster') {
+                ctx.fillStyle = 'rgba(0,0,0,0.58)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 16, safeR(e.radius * 1.1), safeR(e.radius * 0.5), 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = e.monsterKind === 'caesar' ? '#7e22ce' : (e.monsterKind === 'blue' ? '#0284c7' : '#dc2626');
+                ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(e.x, e.y - (e.z || 0), safeR(e.radius), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath(); ctx.arc(e.x - 7, e.y - 6 - (e.z || 0), 3.5, 0, Math.PI * 2); ctx.arc(e.x + 7, e.y - 6 - (e.z || 0), 3.5, 0, Math.PI * 2); ctx.fill();
+            } else if (e.type === 'hero') {
+                const inBush = bushes.some(b => dist(e, b) < b.r);
+                ctx.save();
+                if (inBush) ctx.globalAlpha = 0.58;
+
+                // Recall VFX: Dual counter-rotating rune circles + vertical cyan column
+                if (e.recallTimer > 0) {
+                    const colG = ctx.createLinearGradient(e.x, e.y + 14, e.x, e.y - 120);
+                    colG.addColorStop(0, 'rgba(56,189,248,0.48)');
+                    colG.addColorStop(1, 'rgba(56,189,248,0)');
+                    ctx.fillStyle = colG;
+                    ctx.fillRect(e.x - 24, e.y - 120, 48, 134);
+
+                    ctx.save(); ctx.translate(e.x, e.y + 12); ctx.rotate(animTime * 3.2);
+                    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+                    ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+                    ctx.save(); ctx.translate(e.x, e.y + 12); ctx.rotate(-animTime * 2.4);
+                    ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 5]);
+                    ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+                }
+
+                // Arthur Q Speed Sigil behind him
+                if (e.qBoostTimer > 0) {
+                    ctx.save(); ctx.translate(e.x, e.y - 26 - (e.z || 0)); ctx.rotate(animTime * 4);
+                    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Arthur W: 3 depth-sorted orbiting golden Excalibur blades
+                if (e.wOrbitTimer > 0) {
+                    for (let i = 0; i < 3; i++) {
+                        const oa = animTime * 5.2 + (i * Math.PI * 2) / 3;
+                        const ox = e.x + Math.cos(oa) * 62;
+                        const oy = e.y + Math.sin(oa) * 28;
+                        if (Math.sin(oa) < 0) {
+                            ctx.save(); ctx.translate(ox, oy); ctx.rotate(oa);
+                            ctx.fillStyle = '#fde047'; ctx.fillRect(-3, -18, 6, 26); ctx.restore();
+                        }
+                    }
+                }
+
+                ctx.save(); ctx.translate(e.x, e.y);
+                drawHeroModel(ctx, e.heroKey, e.team, animTime, e.isPlayer ? !!(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||moveTarget) : true, e.atkAnim, e.facing, 1, e.buffs, e.z || 0);
+                ctx.restore();
+
+                // Front orbiting blades for Arthur W
+                if (e.wOrbitTimer > 0) {
+                    for (let i = 0; i < 3; i++) {
+                        const oa = animTime * 5.2 + (i * Math.PI * 2) / 3;
+                        const ox = e.x + Math.cos(oa) * 62;
+                        const oy = e.y + Math.sin(oa) * 28;
+                        if (Math.sin(oa) >= 0) {
+                            ctx.save(); ctx.translate(ox, oy); ctx.rotate(oa);
+                            ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.5;
+                            ctx.fillRect(-3, -18, 6, 26); ctx.strokeRect(-3, -18, 6, 26); ctx.restore();
+                        }
+                    }
+                }
+
+                // Stun orbiting stars above head
+                if (e.stunTimer > 0) {
+                    for (let i = 0; i < 3; i++) {
+                        const sa = animTime * 6 + (i * Math.PI * 2) / 3;
+                        ctx.fillStyle = '#fde047';
+                        ctx.beginPath(); ctx.arc(e.x + Math.cos(sa) * 14, e.y - 46 - (e.z || 0) + Math.sin(sa) * 4, 3, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+                ctx.restore();
+            }
+
+            // Health bar
+            const bw = e.type === 'nexus' ? 74 : (e.type === 'hero' ? 48 : 34);
+            const by = e.y - (e.type === 'tower' || e.type === 'nexus' ? 60 : 40) - (e.z || 0);
+            ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(e.x - bw / 2, by, bw, 6);
+            ctx.fillStyle = e.isPlayer ? '#4ade80' : (e.team === 'blue' ? '#38bdf8' : (e.team === 'red' ? '#f87171' : '#c084fc'));
+            ctx.fillRect(e.x - bw / 2 + 1, by + 1, (bw - 2) * clamp(e.hp / e.maxHp, 0, 1), 4);
+            if (e.isPlayer) {
+                ctx.save();
+                ctx.font = '800 12px system-ui';
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+                ctx.strokeText('Nguyễn Duy Hoàng', e.x, by - 6);
+                ctx.fillStyle = '#fde68a';
+                ctx.fillText('Nguyễn Duy Hoàng', e.x, by - 6);
+                ctx.restore();
+            }
+        }
+
+        // Active multi-stage Skill Effects
+        skillEffects.forEach(fx => {
+            if (fx.kind === 'beam') {
+                ctx.save(); ctx.globalAlpha = clamp(fx.life / fx.maxLife, 0, 1);
+                ctx.strokeStyle = fx.color; ctx.lineWidth = 10 * (fx.life / fx.maxLife);
+                ctx.beginPath(); ctx.moveTo(fx.x1, fx.y1); ctx.lineTo(fx.x2, fx.y2); ctx.stroke();
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * (fx.life / fx.maxLife);
+                ctx.beginPath(); ctx.moveTo(fx.x1, fx.y1); ctx.lineTo(fx.x2, fx.y2); ctx.stroke();
+                ctx.restore();
+            } else if (fx.kind === 'arthurUlt' && fx.slammed) {
+                const a = clamp(fx.life / fx.maxLife, 0, 1);
+                const g = ctx.createLinearGradient(fx.tx, fx.ty + 10, fx.tx, fx.ty - 240);
+                g.addColorStop(0, `rgba(254, 240, 138, ${a * 0.78})`);
+                g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                ctx.fillStyle = g;
+                ctx.fillRect(fx.tx - 46 * a, fx.ty - 240, 92 * a, 250);
+            } else if (fx.kind === 'valheinUlt' && !fx.fired && fx.hero) {
+                ctx.save(); ctx.translate(fx.hero.x, fx.hero.y);
+                ctx.fillStyle = 'rgba(254, 240, 138, 0.24)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 260, fx.aim - 0.36, fx.aim + 0.36); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.restore();
+            } else if (fx.kind === 'krixieW') {
+                ctx.save(); ctx.translate(fx.x, fx.y);
+                if (!fx.popped) {
+                    ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.ellipse(0, 0, 108, 60, 0, 0, Math.PI * 2); ctx.stroke();
+                } else {
+                    const a = clamp(fx.life / fx.maxLife, 0, 1);
+                    ctx.strokeStyle = `rgba(94, 234, 212, ${a})`; ctx.lineWidth = 5;
+                    for (let i = 0; i < 4; i++) {
+                        ctx.beginPath(); ctx.ellipse(0, -i * 22, safeR(62 - i * 10), 18, animTime * 6 + i, 0, Math.PI * 2); ctx.stroke();
+                    }
+                }
+                ctx.restore();
+            } else if (fx.kind === 'krixieUlt' && fx.hero) {
+                ctx.save(); ctx.translate(fx.hero.x, fx.hero.y + 10); ctx.rotate(animTime * 1.6);
+                ctx.strokeStyle = 'rgba(192, 132, 252, 0.72)'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.ellipse(0, 0, 145, 82, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+            } else if (fx.kind === 'meteor' && !fx.hit) {
+                const p = clamp(fx.t / fx.dur, 0, 1);
+                ctx.strokeStyle = 'rgba(232, 121, 249, 0.8)'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(fx.tx, fx.ty, safeR(55 * p), safeR(32 * p), 0, 0, Math.PI * 2); ctx.stroke();
+                const mx = fx.tx - 90 * (1 - p), my = fx.ty - 240 * (1 - p);
+                ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.moveTo(mx - 28, my - 65); ctx.lineTo(mx, my); ctx.stroke();
+                ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.arc(mx, my, 12, 0, Math.PI * 2); ctx.fill();
+            }
+        });
+
+        // Multi-layer cel-shaded Slash Arcs
+        slashes.forEach(s => {
+            ctx.save(); ctx.translate(s.x, s.y);
+            ctx.globalAlpha = clamp(s.life / s.maxLife, 0, 1);
+            ctx.strokeStyle = s.color; ctx.lineWidth = s.lineWidth; ctx.lineCap = 'round';
+            ctx.beginPath();
+            if (s.ring) {
+                ctx.arc(0, 0, safeR(s.r * (1.2 - s.life / s.maxLife * 0.4)), 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (s.cross) {
+                ctx.rotate(s.angle);
+                ctx.moveTo(-s.r * 0.7, -s.r * 0.45); ctx.lineTo(s.r * 0.7, s.r * 0.45);
+                ctx.moveTo(-s.r * 0.7, s.r * 0.45); ctx.lineTo(s.r * 0.7, -s.r * 0.45);
+                ctx.stroke();
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+            } else {
+                ctx.arc(0, 0, safeR(s.r), s.angle - s.arcSpan, s.angle + s.arcSpan);
+                ctx.stroke();
+            }
+            ctx.restore();
+        });
+
+        // Ribbon Projectile Trails + Projectiles
+        projectiles.forEach(p => {
+            if (p.trail && p.trail.length > 1) {
+                ctx.save();
+                ctx.strokeStyle = p.color; ctx.lineCap = 'round';
+                for (let i = 1; i < p.trail.length; i++) {
+                    ctx.globalAlpha = (i / p.trail.length) * 0.55;
+                    ctx.lineWidth = (i / p.trail.length) * p.r * 1.4;
+                    ctx.beginPath();
+                    ctx.moveTo(p.trail[i - 1].x, p.trail[i - 1].y);
+                    ctx.lineTo(p.trail[i].x, p.trail[i].y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+            ctx.save(); ctx.translate(p.x, p.y);
+            if (p.kind === 'butterfly') {
+                const flap = Math.sin(animTime * 22) * 5;
+                ctx.fillStyle = '#2dd4bf'; ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(-8, 0, 10, safeR(14 + flap), -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(8, 0, 10, safeR(14 + flap), 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            } else {
+                ctx.fillStyle = p.color; ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.arc(0, 0, safeR(p.r), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+            ctx.restore();
+        });
+
+        particles.forEach(pt => {
+            ctx.globalAlpha = clamp(pt.life / (pt.maxLife || 0.4), 0, 1);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, safeR(pt.r), 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Trees
+        trees.forEach(tr => {
+            ctx.fillStyle = 'rgba(0,0,0,0.38)';
+            ctx.beginPath(); ctx.ellipse(tr.x + 8, tr.y + 18, safeR(tr.r * 0.9), safeR(tr.r * 0.45), 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#1a4228'; ctx.strokeStyle = '#0f2416'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(tr.x, tr.y, safeR(tr.r), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#265c36';
+            ctx.beginPath(); ctx.arc(tr.x - 10, tr.y - 10, safeR(tr.r * 0.62), 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Fireflies
+        fireflies.forEach(ff => {
+            const fx = ff.x + Math.sin(animTime * 0.9 + ff.phase) * 28;
+            const fy = ff.y + Math.cos(animTime * 0.7 + ff.phase) * 20;
+            ctx.fillStyle = `rgba(254, 240, 138, ${0.3 + Math.sin(animTime * 3 + ff.phase) * 0.25})`;
+            ctx.beginPath(); ctx.arc(fx, fy, 2.2, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Damage Popups
+        ctx.textAlign = 'center';
+        popups.forEach(d => {
+            ctx.font = d.kind === 'crit' ? '900 18px system-ui' : '800 13px system-ui';
+            ctx.globalAlpha = clamp(d.life / d.maxLife, 0, 1);
+            ctx.fillStyle = '#000'; ctx.fillText(d.text, d.x + 1, d.y + 1);
+            ctx.fillStyle = d.color; ctx.fillText(d.text, d.x, d.y);
+        });
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        // Post-processing: Sunlight shafts + Vignette
+        ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const shift = Math.sin(animTime * 0.22) * 35;
+        const rayGrad = ctx.createLinearGradient(0, 0, viewW * 0.7, viewH * 0.9);
+        rayGrad.addColorStop(0, 'rgba(254, 243, 199, 0.08)');
+        rayGrad.addColorStop(1, 'rgba(254, 243, 199, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(viewW * 0.1 + shift, 0); ctx.lineTo(viewW * 0.4 + shift, 0);
+        ctx.lineTo(viewW * 0.78 + shift, viewH); ctx.lineTo(viewW * 0.42 + shift, viewH);
+        ctx.closePath(); ctx.fill();
+
+        const vig = ctx.createRadialGradient(viewW / 2, viewH / 2, Math.min(viewW, viewH) * 0.34, viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.76);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(4,7,14,0.56)');
+        ctx.fillStyle = vig; ctx.fillRect(0, 0, viewW, viewH);
+        ctx.restore();
+
+        renderMinimap();
+    }
+
+    function renderMinimap() {
+        if (!miniCtx) return;
+        const mw = miniCanvas.width, mh = miniCanvas.height;
+        miniCtx.fillStyle = '#0f2019'; miniCtx.fillRect(0, 0, mw, mh);
+        miniCtx.strokeStyle = '#3c454e'; miniCtx.lineWidth = 8;
+        miniCtx.beginPath(); miniCtx.moveTo(14, mh - 14); miniCtx.lineTo(mw - 14, 14); miniCtx.stroke();
+        entities.forEach(e => {
+            if (!e.alive) return;
+            const mx = (e.x / MAP_W) * mw, my = (e.y / MAP_H) * mh;
+            miniCtx.fillStyle = e.isPlayer ? '#fde047' : (e.team === 'blue' ? '#38bdf8' : (e.team === 'red' ? '#f87171' : '#c084fc'));
+            const r = e.type === 'nexus' ? 4.5 : (e.type === 'hero' ? 3 : 2);
+            miniCtx.beginPath(); miniCtx.arc(mx, my, r, 0, Math.PI * 2); miniCtx.fill();
+        });
+    }
+
+    function gameLoop(ts) {
+        if (!gameActive) return;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTime) * 0.001));
+        lastTime = ts;
+        updateGame(dt);
+        renderGame();
+        gameLoopId = requestAnimationFrame(gameLoop);
+    }
+
+    // ==================== INPUTS ====================
+    document.getElementById('startBtn').addEventListener('click', startMatch);
+    document.getElementById('restartBtn').addEventListener('click', () => {
+        document.getElementById('endScreen').classList.add('hidden');
+        document.getElementById('selectScreen').classList.remove('hidden');
+        if (!previewAnimId) previewAnimId = requestAnimationFrame(runPreviewLoop);
+    });
+
+    window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (!gameActive || !player) return;
+        if (e.code === 'Space') e.preventDefault();
+        if (e.code === 'KeyQ') castSkill(player, 'Q');
+        if (e.code === 'Digit2') castSkill(player, 'W');
+        if (e.code === 'KeyE') castSkill(player, 'E');
+        if (e.code === 'KeyF') castSkill(player, 'F');
+        if (e.code === 'KeyB') castSkill(player, 'B');
+        if (/^Digit[1-6]$/.test(e.code)) {
+            const idx = parseInt(e.code.replace('Digit', ''), 10) - 1;
+            if (SHOP_ITEMS[idx]) buyItem(SHOP_ITEMS[idx]);
+        }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    document.querySelectorAll('.skill-wrap').forEach(w => {
+        const slot = w.dataset.slot;
+        w.addEventListener('mouseenter', () => { hoveredSkill = slot; });
+        w.addEventListener('mouseleave', () => { if (hoveredSkill === slot) hoveredSkill = null; });
+    });
+
+    ['Q', 'W', 'E', 'F', 'B'].forEach(k => {
+        const btn = document.getElementById('btn' + k);
+        if (btn) btn.addEventListener('click', () => { unlockAudio(); if (player) castSkill(player, k); });
+    });
+
+    const soundBtn = document.getElementById('soundBtn');
+    if (soundBtn) {
+        soundBtn.addEventListener('click', () => {
+            unlockAudio();
+            soundMuted = !soundMuted;
+            document.getElementById('soundIconOn').classList.toggle('hidden', soundMuted);
+            document.getElementById('soundIconOff').classList.toggle('hidden', !soundMuted);
+        });
+    }
+
+    const infoBtn = document.getElementById('infoBtn');
+    const infoModal = document.getElementById('infoModal');
+    const closeInfoBtn = document.getElementById('closeInfoBtn');
+    if (infoBtn && infoModal) infoBtn.addEventListener('click', () => infoModal.classList.remove('hidden'));
+    if (closeInfoBtn && infoModal) closeInfoBtn.addEventListener('click', () => infoModal.classList.add('hidden'));
+    if (infoModal) infoModal.addEventListener('click', (e) => { if (e.target === infoModal) infoModal.classList.add('hidden'); });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouseWorld.x = e.clientX - rect.left + camera.x;
+        mouseWorld.y = e.clientY - rect.top + camera.y;
+        mouseMoved = true;
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+        if (!gameActive || !player) return;
+        unlockAudio();
+        const rect = canvas.getBoundingClientRect();
+        const wx = e.clientX - rect.left + camera.x;
+        const wy = e.clientY - rect.top + camera.y;
+        mouseWorld.x = wx; mouseWorld.y = wy;
+        if (e.button === 2) {
+            moveTarget = { x: clamp(wx, 40, MAP_W - 40), y: clamp(wy, 40, MAP_H - 40) };
+            player.recallTimer = 0;
+        } else if (e.button === 0) {
+            const t = findNearestEnemy(player, player.range + 85);
+            if (t) basicAttack(player, t);
+        }
+    });
+})();
+</script>
+</body>
+</html>
